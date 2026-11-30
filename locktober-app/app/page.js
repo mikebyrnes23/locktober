@@ -83,9 +83,10 @@ function Check({ size = 18 }) {
 }
 
 export default function Home() {
-  const [tab, setTab] = useState('daily');
+  const [tab, setTab] = useState('gym');
   const [users, setUsers] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [archived, setArchived] = useState([]);
   const [checkins, setCheckins] = useState([]);
   const [gym, setGym] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -113,6 +114,13 @@ export default function Home() {
         .order('sort_order')
         .order('created_at');
       setGoals(g || []);
+      const { data: ar } = await supabase
+        .from('goals')
+        .select('*')
+        .eq('user_id', myUser.id)
+        .eq('archived', true)
+        .order('created_at');
+      setArchived(ar || []);
       const start = dateStr(daysAgo(HISTORY_DAYS));
       const [c, gs] = await Promise.all([
         fetchTable('checkins', myUser.id, start, todayStr()),
@@ -143,7 +151,7 @@ export default function Home() {
       localStorage.setItem('locktober_me', name);
     } catch (e) {}
     setMeName(name);
-    setTab('daily');
+    setTab('gym');
     setCalOffset(0);
     setDayOffset(0);
     setEditing(false);
@@ -243,8 +251,18 @@ export default function Home() {
     setNewTarget(2);
   }
   async function archiveTask(id) {
-    setGoals((p) => p.filter((g) => g.id !== id));
+    const g = goals.find((x) => x.id === id);
+    if (!g || !window.confirm(`Remove "${g.name}"? Your history is kept and you can restore it under Archived.`)) return;
+    setGoals((p) => p.filter((x) => x.id !== id));
+    setArchived((p) => [...p, g]);
     await supabase.from('goals').update({ archived: true }).eq('id', id);
+  }
+  async function restoreTask(id) {
+    const g = archived.find((x) => x.id === id);
+    if (!g) return;
+    setArchived((p) => p.filter((x) => x.id !== id));
+    setGoals((p) => [...p, g]);
+    await supabase.from('goals').update({ archived: false }).eq('id', id);
   }
 
   async function goMonth(delta) {
@@ -308,9 +326,9 @@ export default function Home() {
   const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
 
   const tabs = [
+    ['gym', 'Gym'],
     ['daily', 'Daily'],
     ['weekly', 'Weekly'],
-    ['gym', 'Gym'],
     ['calendar', 'Calendar'],
   ];
 
@@ -350,11 +368,27 @@ export default function Home() {
     </div>
   );
 
-  const editToggle = (
-    <button className={styles.linkBtn} onClick={() => setEditing(!editing)}>
-      {editing ? 'Done' : 'Edit tasks'}
-    </button>
-  );
+  const editToggle = (kind) => {
+    const arch = archived.filter((g) => g.kind === kind);
+    return (
+      <div>
+        <button className={styles.linkBtn} onClick={() => setEditing(!editing)}>
+          {editing ? 'Done' : 'Edit tasks'}
+        </button>
+        {editing && arch.length > 0 && (
+          <div>
+            <div className={styles.note}>Archived</div>
+            {arch.map((g) => (
+              <div key={g.id} className={styles.recentRow}>
+                <span>{g.name}</span>
+                <button className={styles.linkBtn} style={{ marginTop: 0 }} onClick={() => restoreTask(g.id)}>Restore</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <main className={styles.wrap}>
@@ -397,7 +431,7 @@ export default function Home() {
             );
           })}
           {addRow('daily')}
-          {daily.length > 0 && editToggle}
+          {(daily.length > 0 || archived.some((g) => g.kind === 'daily')) && editToggle('daily')}
         </div>
       )}
 
@@ -439,7 +473,7 @@ export default function Home() {
             );
           })}
           {addRow('weekly')}
-          {weekly.length > 0 && editToggle}
+          {(weekly.length > 0 || archived.some((g) => g.kind === 'weekly')) && editToggle('weekly')}
         </div>
       )}
 
