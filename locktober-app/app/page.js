@@ -351,8 +351,8 @@ export default function Home() {
       {tab === 'week' && (
         <div>
           <div className={styles.pageTitle}>This week</div>
-          {[...users]
-            .sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : 0))
+          {users
+            .filter((u) => u.id === me.id)
             .map((u) => {
             const userCheckins = checkins.filter((c) => c.user_id === u.id);
             const visibleGoals = goals.filter((g) => {
