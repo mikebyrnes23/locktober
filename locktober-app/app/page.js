@@ -83,7 +83,7 @@ function Check({ size = 18 }) {
 }
 
 export default function Home() {
-  const [tab, setTab] = useState('gym');
+  const [tab, setTab] = useState('daily');
   const [users, setUsers] = useState([]);
   const [goals, setGoals] = useState([]);
   const [archived, setArchived] = useState([]);
@@ -152,7 +152,7 @@ export default function Home() {
       localStorage.setItem('locktober_me', name);
     } catch (e) {}
     setMeName(name);
-    setTab('gym');
+    setTab('daily');
     setCalOffset(0);
     setDayOffset(0);
     setEditing(false);
@@ -334,9 +334,9 @@ export default function Home() {
   const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
 
   const tabs = [
-    ['gym', 'Gym'],
     ['daily', 'Daily'],
     ['weekly', 'Weekly'],
+    ['gym', 'Gym'],
     ['calendar', 'Calendar'],
   ];
 
