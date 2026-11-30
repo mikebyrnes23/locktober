@@ -377,7 +377,7 @@ export default function Home() {
       <div>
         <div className={styles.actionRow}>
           <button className={styles.actionBtn} onClick={() => setAdding(!adding)}>
-            {adding ? 'Cancel' : '+ Add task'}
+            {adding ? 'Cancel' : 'Add task'}
           </button>
           {(kind === 'daily' ? daily : weekly).length > 0 && (
             <button className={styles.actionBtn} onClick={() => setEditing(!editing)}>
