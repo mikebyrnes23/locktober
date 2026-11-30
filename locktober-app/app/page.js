@@ -16,7 +16,7 @@ const BRIGHT = {
 const tone = (c) => BRIGHT[c] || c;
 const GYM_COLOR = '#5b82e0';
 const TASK_COLORS = ['#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
-const GYM_TYPES = ['Push', 'Pull', 'Legs', 'Arms'];
+const GYM_TYPES = ['Push', 'Pull', 'Legs', 'Arms', 'Upper', 'Lower'];
 const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
 const WEEKS_BACK = 16;
@@ -94,6 +94,7 @@ export default function Home() {
   const [calOffset, setCalOffset] = useState(0);
   const [dayOffset, setDayOffset] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
 
@@ -155,6 +156,7 @@ export default function Home() {
     setCalOffset(0);
     setDayOffset(0);
     setEditing(false);
+    setAdding(false);
     loadAll(name);
   }
   function switchUser() {
@@ -249,6 +251,7 @@ export default function Home() {
     if (data) setGoals((p) => [...p, data[0]]);
     setNewName('');
     setNewTarget(2);
+    setAdding(false);
   }
   async function archiveTask(id) {
     const g = goals.find((x) => x.id === id);
@@ -372,9 +375,16 @@ export default function Home() {
     const arch = archived.filter((g) => g.kind === kind);
     return (
       <div>
-        <button className={styles.linkBtn} onClick={() => setEditing(!editing)}>
-          {editing ? 'Done' : 'Edit tasks'}
-        </button>
+        <div className={styles.actionRow}>
+          <button className={styles.actionBtn} onClick={() => setAdding(!adding)}>
+            {adding ? 'Cancel' : '+ Add task'}
+          </button>
+          {(kind === 'daily' ? daily : weekly).length > 0 && (
+            <button className={styles.actionBtn} onClick={() => setEditing(!editing)}>
+              {editing ? 'Done' : 'Edit tasks'}
+            </button>
+          )}
+        </div>
         {editing && arch.length > 0 && (
           <div>
             <div className={styles.note}>Archived</div>
@@ -430,8 +440,8 @@ export default function Home() {
               </div>
             );
           })}
-          {addRow('daily')}
-          {(daily.length > 0 || archived.some((g) => g.kind === 'daily')) && editToggle('daily')}
+          {adding && addRow('daily')}
+          {editToggle('daily')}
         </div>
       )}
 
@@ -472,8 +482,8 @@ export default function Home() {
               </div>
             );
           })}
-          {addRow('weekly')}
-          {(weekly.length > 0 || archived.some((g) => g.kind === 'weekly')) && editToggle('weekly')}
+          {adding && addRow('weekly')}
+          {editToggle('weekly')}
         </div>
       )}
 
@@ -590,7 +600,7 @@ export default function Home() {
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
           {tabs.map(([key, label]) => (
-            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => setTab(key)}>
+            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); }}>
               {label}
             </button>
           ))}

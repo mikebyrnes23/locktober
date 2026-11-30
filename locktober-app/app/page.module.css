@@ -428,9 +428,13 @@
 .textInput { flex: 1; min-width: 0; font-family: inherit; font-size: 16px; padding: 11px 12px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); border-radius: 0; }
 .smallBtn { border: 2px solid var(--ink); background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; padding: 11px 14px; }
 .linkBtn { background: none; border: 0; color: var(--sub); font-size: 13px; margin-top: 14px; padding: 6px 0; text-decoration: underline; }
-.typeBox { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: -2px; }
+.typeBox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: -2px; }
 .typeBtn { border: 2px solid var(--ink); background: var(--panel); color: var(--ink); padding: 12px 0; font-size: 14px; font-weight: 600; }
 .typeBtnOn { background: var(--accent); border-color: var(--accent); color: #fff; }
 .dayCell { width: 30px; height: 30px; border: 2px solid var(--line); background: transparent; color: var(--sub); font-size: 12px; font-weight: 600; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .dayCell:disabled { opacity: 0.35; }
 .recentRow { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+.actionRow { display: flex; gap: 10px; margin-top: 16px; }
+.actionBtn { flex: 1; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font-size: 16px; font-weight: 600; padding: 14px 10px; }
+.addRow { margin-top: 12px; }
