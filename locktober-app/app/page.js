@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import styles from './page.module.css';
 
-const GOAL_COLORS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0'];
-// brighter versions of the stored user colors so they read on the dark background
 const BRIGHT = {
   '#3a5fb5': '#5b82e0',
   '#2f6f4f': '#4fae82',
@@ -16,55 +14,50 @@ const BRIGHT = {
   '#c2487a': '#e86ba0',
 };
 const tone = (c) => BRIGHT[c] || c;
+const GYM_COLOR = '#5b82e0';
+const TASK_COLORS = ['#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
+const GYM_TYPES = ['Push', 'Pull', 'Legs', 'Arms'];
 const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
+const WEEKS_BACK = 16;
+const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-
 function daysAgo(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d;
 }
-
-function todayStr() {
-  return dateStr(new Date());
+const todayStr = () => dateStr(new Date());
+// Sunday that starts the week containing d, shifted back by `back` weeks
+function weekStartOf(back = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - d.getDay() - back * 7);
+  return d;
+}
+function weekDates(back = 0) {
+  const s = weekStartOf(back);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(s);
+    d.setDate(s.getDate() + i);
+    return dateStr(d);
+  });
 }
 
-function last7Dates() {
-  const dates = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    dates.push(dateStr(d));
-  }
-  return dates;
-}
-
-function sortGoals(list) {
-  return [...list].sort(
-    (a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100) || a.name.localeCompare(b.name)
-  );
-}
-
-// Supabase returns at most 1000 rows per request, so page through the history.
-async function fetchCheckins(startStr, endStr) {
+async function fetchTable(table, userId, startStr, endStr) {
   let all = [];
   let from = 0;
   const size = 1000;
   while (true) {
     const { data, error } = await supabase
-      .from('checkins')
+      .from(table)
       .select('*')
+      .eq('user_id', userId)
       .gte('date', startStr)
       .lte('date', endStr)
       .order('date')
-      .order('id')
       .range(from, from + size - 1);
     if (error || !data) break;
     all = all.concat(data);
@@ -81,7 +74,6 @@ function Chevron({ dir }) {
     </svg>
   );
 }
-
 function Check({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
@@ -91,56 +83,44 @@ function Check({ size = 18 }) {
 }
 
 export default function Home() {
-  const [tab, setTab] = useState('today');
+  const [tab, setTab] = useState('daily');
   const [users, setUsers] = useState([]);
   const [goals, setGoals] = useState([]);
-  const [allUserGoals, setAllUserGoals] = useState([]);
   const [checkins, setCheckins] = useState([]);
+  const [gym, setGym] = useState([]);
   const [loading, setLoading] = useState(true);
   const [meName, setMeName] = useState(null);
-  const [calOffset, setCalOffset] = useState(0); // 0 = this month, -1 = last month, ...
-  const [calUserId, setCalUserId] = useState(null); // whose calendar is shown (null = me)
-  const [dayOffset, setDayOffset] = useState(0); // 0 = today, 1 = yesterday
+  const [calOffset, setCalOffset] = useState(0);
+  const [dayOffset, setDayOffset] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newTarget, setNewTarget] = useState(2);
 
   const me = users.find((u) => u.name === meName);
-  const userGoals = allUserGoals.filter((ug) => ug.user_id === me?.id);
 
   async function loadAll(who) {
     setLoading(true);
-    const [{ data: u }, { data: g }] = await Promise.all([
-      supabase.from('users').select('*'),
-      supabase.from('goals').select('*'),
-    ]);
-    const goalList = sortGoals(g || []);
-    setUsers((u || []).map((x) => ({ ...x, color: tone(x.color) })));
-    setGoals(goalList);
-
-    const { data: ugAll } = await supabase.from('user_goals').select('*');
-    let ugList = ugAll || [];
-
-    // make sure the current user has a settings row for every goal
-    const myUser = (u || []).find((x) => x.name === who);
+    const { data: u } = await supabase.from('users').select('*');
+    const list = (u || []).map((x) => ({ ...x, color: tone(x.color) }));
+    setUsers(list);
+    const myUser = list.find((x) => x.name === who);
     if (myUser) {
-      const missing = goalList.filter(
-        (goal) => !ugList.some((x) => x.user_id === myUser.id && x.goal_id === goal.id)
-      );
-      if (missing.length > 0) {
-        const inserts = missing.map((goal) => ({
-          user_id: myUser.id,
-          goal_id: goal.id,
-          is_on: true,
-          use_group_default: true,
-          custom_target: goal.target_days,
-        }));
-        const { data: created } = await supabase.from('user_goals').insert(inserts).select();
-        ugList = [...ugList, ...(created || [])];
-      }
+      const { data: g } = await supabase
+        .from('goals')
+        .select('*')
+        .eq('user_id', myUser.id)
+        .eq('archived', false)
+        .order('sort_order')
+        .order('created_at');
+      setGoals(g || []);
+      const start = dateStr(daysAgo(HISTORY_DAYS));
+      const [c, gs] = await Promise.all([
+        fetchTable('checkins', myUser.id, start, todayStr()),
+        fetchTable('gym_sessions', myUser.id, start, todayStr()),
+      ]);
+      setCheckins(c);
+      setGym(gs);
     }
-    setAllUserGoals(ugList);
-
-    const start = new Date();
-    start.setDate(start.getDate() - HISTORY_DAYS);
-    setCheckins(await fetchCheckins(dateStr(start), todayStr()));
     setLoading(false);
   }
 
@@ -151,6 +131,11 @@ export default function Home() {
     } catch (e) {}
     setMeName(saved);
     loadAll(saved);
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && saved) loadAll(saved);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   function pickUser(name) {
@@ -158,13 +143,12 @@ export default function Home() {
       localStorage.setItem('locktober_me', name);
     } catch (e) {}
     setMeName(name);
-    setTab('today');
+    setTab('daily');
     setCalOffset(0);
     setDayOffset(0);
-    setCalUserId(null);
+    setEditing(false);
     loadAll(name);
   }
-
   function switchUser() {
     try {
       localStorage.removeItem('locktober_me');
@@ -172,12 +156,13 @@ export default function Home() {
     setMeName(null);
   }
 
-  // consecutive days with a check-in, counting back from today
-  // (if today isn't done yet, the streak still counts through yesterday)
-  function streakFor(userId, goalId) {
-    const days = new Set(
-      checkins.filter((c) => c.user_id === userId && c.goal_id === goalId).map((c) => c.date)
-    );
+  const daily = goals.filter((g) => g.kind === 'daily');
+  const weekly = goals.filter((g) => g.kind === 'weekly');
+  const doneSet = (goalId) => new Set(checkins.filter((c) => c.goal_id === goalId).map((c) => c.date));
+  const gymSet = new Set(gym.map((s) => s.date));
+
+  function dailyStreak(goalId) {
+    const days = doneSet(goalId);
     const d = new Date();
     if (!days.has(dateStr(d))) d.setDate(d.getDate() - 1);
     let n = 0;
@@ -187,35 +172,81 @@ export default function Home() {
     }
     return n;
   }
-
-  function streakLabel(n) {
-    return n >= HISTORY_DAYS ? `${HISTORY_DAYS}+` : `${n}`;
+  // consecutive Sun–Sat weeks meeting target; current week counts only once met
+  function weekStreak(days, target) {
+    let n = 0;
+    for (let b = 0; b < WEEKS_BACK; b++) {
+      const hits = weekDates(b).filter((x) => days.has(x)).length;
+      if (hits >= target) n++;
+      else if (b > 0) break;
+    }
+    return n;
   }
 
-  async function toggleDay(goalId) {
+  async function toggleCheckin(goalId, date) {
     if (!me) return;
-    const date = dateStr(daysAgo(dayOffset));
-    const existing = checkins.find(
-      (c) => c.user_id === me.id && c.goal_id === goalId && c.date === date
-    );
+    const existing = checkins.find((c) => c.goal_id === goalId && c.date === date);
     if (existing) {
-      await supabase.from('checkins').delete().eq('id', existing.id);
-      setCheckins(checkins.filter((c) => c.id !== existing.id));
+      setCheckins((p) => p.filter((c) => c !== existing));
+      if (existing.id) await supabase.from('checkins').delete().eq('id', existing.id);
+      else await supabase.from('checkins').delete().match({ user_id: me.id, goal_id: goalId, date });
     } else {
-      const { data } = await supabase
-        .from('checkins')
-        .insert({ user_id: me.id, goal_id: goalId, date, done: true })
-        .select();
-      if (data) setCheckins([...checkins, data[0]]);
+      const temp = { user_id: me.id, goal_id: goalId, date, done: true };
+      setCheckins((p) => [...p, temp]);
+      const { data } = await supabase.from('checkins').insert(temp).select();
+      if (data) setCheckins((p) => p.map((c) => (c === temp ? data[0] : c)));
     }
   }
 
-  async function updateUserGoal(id, patch) {
-    await supabase.from('user_goals').update(patch).eq('id', id);
-    setAllUserGoals(allUserGoals.map((ug) => (ug.id === id ? { ...ug, ...patch } : ug)));
+  async function toggleGym(date) {
+    const existing = gym.find((s) => s.date === date);
+    if (existing) {
+      setGym((p) => p.filter((s) => s !== existing));
+      await supabase.from('gym_sessions').delete().match({ user_id: me.id, date });
+    } else {
+      const temp = { user_id: me.id, date, types: [] };
+      setGym((p) => [...p, temp]);
+      const { data } = await supabase.from('gym_sessions').insert(temp).select();
+      if (data) setGym((p) => p.map((s) => (s === temp ? data[0] : s)));
+    }
+  }
+  async function toggleGymType(date, type) {
+    const s = gym.find((x) => x.date === date);
+    if (!s) return;
+    const types = s.types.includes(type) ? s.types.filter((t) => t !== type) : [...s.types, type];
+    setGym((p) => p.map((x) => (x.date === date ? { ...x, types } : x)));
+    await supabase.from('gym_sessions').update({ types }).match({ user_id: me.id, date });
+  }
+  async function setGymTarget(n) {
+    if (n < 1 || n > 7) return;
+    setUsers((p) => p.map((u) => (u.id === me.id ? { ...u, gym_target: n } : u)));
+    await supabase.from('users').update({ gym_target: n }).eq('id', me.id);
   }
 
-  // step through months; months older than the preloaded history are fetched on demand
+  async function addTask(kind) {
+    const name = newName.trim();
+    if (!name) return;
+    const sort = goals.reduce((m, g) => Math.max(m, g.sort_order ?? 0), 0) + 1;
+    const { data } = await supabase
+      .from('goals')
+      .insert({
+        name,
+        kind,
+        user_id: me.id,
+        target_days: kind === 'weekly' ? newTarget : 7,
+        sort_order: sort,
+        is_group_default: false,
+      })
+      .select();
+    if (data) setGoals((p) => [...p, data[0]]);
+    setNewName('');
+    setNewTarget(2);
+  }
+  async function archiveTask(id) {
+    setGoals((p) => p.filter((g) => g.id !== id));
+    await supabase.from('goals').update({ archived: true }).eq('id', id);
+  }
+
   async function goMonth(delta) {
     const next = calOffset + delta;
     if (next > 0 || next < -MAX_MONTHS_BACK) return;
@@ -223,20 +254,20 @@ export default function Home() {
     const base = new Date();
     const first = new Date(base.getFullYear(), base.getMonth() + next, 1);
     const last = new Date(base.getFullYear(), base.getMonth() + next + 1, 0);
-    const histStart = new Date();
-    histStart.setDate(histStart.getDate() - HISTORY_DAYS);
-    if (dateStr(first) < dateStr(histStart)) {
-      const fetched = await fetchCheckins(dateStr(first), dateStr(last));
-      setCheckins((prev) => [...prev, ...fetched.filter((f) => !prev.some((p) => p.id === f.id))]);
+    if (dateStr(first) < dateStr(daysAgo(HISTORY_DAYS))) {
+      const [c, gs] = await Promise.all([
+        fetchTable('checkins', me.id, dateStr(first), dateStr(last)),
+        fetchTable('gym_sessions', me.id, dateStr(first), dateStr(last)),
+      ]);
+      setCheckins((p) => [...p, ...c.filter((f) => !p.some((x) => x.id === f.id))]);
+      setGym((p) => [...p, ...gs.filter((f) => !p.some((x) => x.id === f.id))]);
     }
   }
 
-  if (loading) {
+  if (loading && !me) {
     return (
       <main className={styles.wrap}>
-        <div className={styles.header}>
-          <div className={styles.wordmark}>WinterArc</div>
-        </div>
+        <div className={styles.header}><div className={styles.wordmark}>WinterArc</div></div>
         <div className={styles.subline} style={{ marginTop: 24 }}>Loading…</div>
       </main>
     );
@@ -245,9 +276,7 @@ export default function Home() {
   if (!me) {
     return (
       <main className={styles.wrap}>
-        <div className={styles.header}>
-          <div className={styles.wordmark}>WinterArc</div>
-        </div>
+        <div className={styles.header}><div className={styles.wordmark}>WinterArc</div></div>
         <div className={styles.pageTitle}>Who are you?</div>
         {users.map((u) => (
           <button key={u.id} className={styles.pickBtn} onClick={() => pickUser(u.name)}>
@@ -259,13 +288,16 @@ export default function Home() {
     );
   }
 
-  const myGoals = goals.filter((g) =>
-    userGoals.find((ug) => ug.goal_id === g.id && ug.is_on)
-  );
   const editDate = dateStr(daysAgo(dayOffset));
-  const dates = last7Dates();
+  const today = todayStr();
+  const gymTarget = me.gym_target || 4;
+  const gymWeek = weekDates(0);
+  const gymHits = gymWeek.filter((d) => gymSet.has(d)).length;
+  const gymPct = Math.min(100, Math.round((gymHits / gymTarget) * 100));
+  const gymStreak = weekStreak(gymSet, gymTarget);
+  const todaysGym = gym.find((s) => s.date === editDate);
+  const recentGym = [...gym].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
 
-  // calendar setup for the month being viewed
   const now = new Date();
   const viewDate = new Date(now.getFullYear(), now.getMonth() + calOffset, 1);
   const year = viewDate.getFullYear();
@@ -273,19 +305,56 @@ export default function Home() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const startDow = viewDate.getDay();
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const viewUser = users.find((u) => u.id === calUserId) || me;
-  const viewGoals = goals.filter((g) => {
-    const row = allUserGoals.find((x) => x.user_id === viewUser.id && x.goal_id === g.id);
-    return !row || row.is_on;
-  });
-  const goalColor = (g) => GOAL_COLORS[goals.findIndex((x) => x.id === g.id) % GOAL_COLORS.length];
+  const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
 
   const tabs = [
-    ['today', 'Today'],
-    ['week', 'Week'],
+    ['daily', 'Daily'],
+    ['weekly', 'Weekly'],
+    ['gym', 'Gym'],
     ['calendar', 'Calendar'],
-    ['settings', 'Goals'],
   ];
+
+  const dayPicker = (
+    <div className={styles.dayPick}>
+      {[['Yesterday', 1], ['Today', 0]].map(([label, offset]) => (
+        <button
+          key={offset}
+          className={`${styles.dayBtn} ${dayOffset === offset ? styles.dayBtnActive : ''}`}
+          onClick={() => setDayOffset(offset)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  const dateLine = daysAgo(dayOffset).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+
+  const addRow = (kind) => (
+    <div className={styles.addRow}>
+      <input
+        className={styles.textInput}
+        value={newName}
+        placeholder={kind === 'weekly' ? 'New weekly task' : 'New daily task'}
+        onChange={(e) => setNewName(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && addTask(kind)}
+        maxLength={60}
+      />
+      {kind === 'weekly' && (
+        <div className={styles.stepper}>
+          <button className={styles.stepBtn} onClick={() => setNewTarget(Math.max(1, newTarget - 1))}>−</button>
+          <span className={styles.stepperVal}>{newTarget}x</span>
+          <button className={styles.stepBtn} onClick={() => setNewTarget(Math.min(7, newTarget + 1))}>+</button>
+        </div>
+      )}
+      <button className={styles.smallBtn} onClick={() => addTask(kind)}>Add</button>
+    </div>
+  );
+
+  const editToggle = (
+    <button className={styles.linkBtn} onClick={() => setEditing(!editing)}>
+      {editing ? 'Done' : 'Edit tasks'}
+    </button>
+  );
 
   return (
     <main className={styles.wrap}>
@@ -301,189 +370,181 @@ export default function Home() {
         </button>
       </div>
 
-      {tab === 'today' && (
+      {tab === 'daily' && (
         <div>
-          <div className={styles.headline} style={{ color: me.color }}>
-            {me.name}
-          </div>
-          <div className={styles.subline} style={{ marginBottom: 14 }}>
-            {daysAgo(dayOffset).toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </div>
-          <div className={styles.dayPick}>
-            {[
-              ['Yesterday', 1],
-              ['Today', 0],
-            ].map(([label, offset]) => (
-              <button
-                key={offset}
-                className={`${styles.dayBtn} ${dayOffset === offset ? styles.dayBtnActive : ''}`}
-                onClick={() => setDayOffset(offset)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {myGoals.map((g) => {
-            const done = checkins.some(
-              (c) => c.user_id === me.id && c.goal_id === g.id && c.date === editDate
-            );
-            const streak = streakFor(me.id, g.id);
+          <div className={styles.headline} style={{ color: me.color }}>{me.name}</div>
+          <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
+          {dayPicker}
+          {daily.length === 0 && <div className={styles.note}>No daily tasks yet. Add one below.</div>}
+          {daily.map((g) => {
+            const done = doneSet(g.id).has(editDate);
+            const s = dailyStreak(g.id);
             return (
-              <button key={g.id} className={styles.goalBtn} onClick={() => toggleDay(g.id)}>
-                <span
-                  className={styles.checkBox}
-                  style={done ? { background: me.color } : undefined}
-                >
-                  {done && <Check />}
-                </span>
-                <span>
-                  <span className={styles.goalName} style={{ display: 'block' }}>
-                    {g.name}
+              <div key={g.id} className={styles.goalRow}>
+                <button className={styles.goalBtn} onClick={() => toggleCheckin(g.id, editDate)}>
+                  <span className={styles.checkBox} style={done ? { background: me.color, borderColor: me.color } : undefined}>
+                    {done && <Check />}
                   </span>
-                  {streak > 0 && (
-                    <span className={styles.streak} style={{ display: 'block' }}>
-                      {streakLabel(streak)} day streak
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-          {myGoals.length === 0 && (
-            <div className={styles.note}>No active goals. Turn some on in the Goals tab.</div>
-          )}
-        </div>
-      )}
-
-      {tab === 'week' && (
-        <div>
-          <div className={styles.pageTitle}>This week</div>
-          {users
-            .filter((u) => u.id === me.id)
-            .map((u) => {
-            const userCheckins = checkins.filter((c) => c.user_id === u.id);
-            const visibleGoals = goals.filter((g) => {
-              const row = allUserGoals.find((x) => x.user_id === u.id && x.goal_id === g.id);
-              return !row || row.is_on;
-            });
-            return (
-              <div key={u.id} className={styles.friendCard}>
-                <div className={styles.friendName}>
-                  <i className={styles.friendChip} style={{ background: u.color }} />
-                  {u.name}
-                </div>
-                {visibleGoals.length === 0 && (
-                  <div className={styles.subScore} style={{ marginTop: 8, fontSize: 13 }}>
-                    No active goals
-                  </div>
+                  <span className={styles.goalMain}>
+                    <span className={styles.goalName}>{g.name}</span>
+                    <span className={styles.streak}>{s >= HISTORY_DAYS ? `${HISTORY_DAYS}+` : s} day streak</span>
+                  </span>
+                </button>
+                {editing && (
+                  <button className={styles.removeBtn} onClick={() => archiveTask(g.id)} aria-label={`Remove ${g.name}`}>✕</button>
                 )}
-                {visibleGoals.map((g) => {
-                  const row = allUserGoals.find((x) => x.user_id === u.id && x.goal_id === g.id);
-                  const target = row && !row.use_group_default ? row.custom_target : g.target_days;
-                  const week = dates.map((d) =>
-                    userCheckins.some((c) => c.goal_id === g.id && c.date === d)
-                  );
-                  const hits = week.filter(Boolean).length;
-                  const pct = Math.min(100, Math.round((hits / target) * 100));
-                  const streak = streakFor(u.id, g.id);
-                  return (
-                    <div key={g.id} className={styles.goalSub}>
-                      <div className={styles.goalSubTop}>
-                        <span className={styles.goalSubName}>{g.name}</span>
-                        <span className={styles.subScore}>
-                          {hits}/{target} &middot; {pct}%
-                        </span>
-                      </div>
-                      <div className={styles.barTrack}>
-                        <div
-                          className={styles.barFill}
-                          style={{ width: `${pct}%`, background: u.color }}
-                        />
-                      </div>
-                      <div className={styles.weekStrip}>
-                        {week.map((done, i) => (
-                          <i
-                            key={i}
-                            className={styles.dayDot}
-                            style={{ background: done ? u.color : 'var(--track)' }}
-                          />
-                        ))}
-                        {streak > 0 && (
-                          <span className={styles.streakRight}>{streakLabel(streak)}d streak</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             );
           })}
+          {addRow('daily')}
+          {daily.length > 0 && editToggle}
+        </div>
+      )}
+
+      {tab === 'weekly' && (
+        <div>
+          <div className={styles.pageTitle}>This week</div>
+          <div className={styles.subline}>Resets Sunday</div>
+          {weekly.length === 0 && <div className={styles.note}>No weekly tasks yet. Add one below.</div>}
+          {weekly.map((g) => {
+            const days = doneSet(g.id);
+            const hits = gymWeek.filter((d) => days.has(d)).length;
+            const pct = Math.min(100, Math.round((hits / g.target_days) * 100));
+            const st = weekStreak(days, g.target_days);
+            return (
+              <div key={g.id} className={styles.friendCard}>
+                <div className={styles.taskTop}>
+                  <span className={styles.goalName}>{g.name}</span>
+                  <span className={styles.subScore}>{hits}/{g.target_days} · {pct}%</span>
+                  {editing && (
+                    <button className={styles.removeBtn} onClick={() => archiveTask(g.id)} aria-label={`Remove ${g.name}`}>✕</button>
+                  )}
+                </div>
+                <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${pct}%`, background: me.color }} /></div>
+                <div className={styles.weekStrip}>
+                  {gymWeek.map((d, i) => (
+                    <button
+                      key={d}
+                      disabled={d > today}
+                      className={styles.dayCell}
+                      onClick={() => toggleCheckin(g.id, d)}
+                      style={days.has(d) ? { background: me.color, borderColor: me.color, color: '#fff' } : undefined}
+                    >
+                      {DOW[i]}
+                    </button>
+                  ))}
+                  <span className={styles.streakRight}>{st} wk streak</span>
+                </div>
+              </div>
+            );
+          })}
+          {addRow('weekly')}
+          {weekly.length > 0 && editToggle}
+        </div>
+      )}
+
+      {tab === 'gym' && (
+        <div>
+          <div className={styles.pageTitle}>Gym</div>
+          <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
+          {dayPicker}
+          <div className={styles.goalRow}>
+            <button className={styles.goalBtn} onClick={() => toggleGym(editDate)}>
+              <span className={styles.checkBox} style={todaysGym ? { background: me.color, borderColor: me.color } : undefined}>
+                {todaysGym && <Check />}
+              </span>
+              <span className={styles.goalMain}><span className={styles.goalName}>Went to the gym</span></span>
+            </button>
+          </div>
+          {todaysGym && (
+            <div className={styles.typeBox}>
+              {GYM_TYPES.map((t) => (
+                <button
+                  key={t}
+                  className={`${styles.typeBtn} ${todaysGym.types.includes(t) ? styles.typeBtnOn : ''}`}
+                  onClick={() => toggleGymType(editDate, t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={styles.friendCard} style={{ marginTop: 18 }}>
+            <div className={styles.taskTop}>
+              <span className={styles.goalName}>This week</span>
+              <span className={styles.subScore}>{gymHits}/{gymTarget} · {gymPct}%</span>
+            </div>
+            <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${gymPct}%`, background: me.color }} /></div>
+            <div className={styles.weekStrip}>
+              {gymWeek.map((d, i) => (
+                <span
+                  key={d}
+                  className={styles.dayCell}
+                  style={gymSet.has(d) ? { background: me.color, borderColor: me.color, color: '#fff' } : undefined}
+                >
+                  {DOW[i]}
+                </span>
+              ))}
+              <span className={styles.streakRight}>{gymStreak} wk streak</span>
+            </div>
+            <div className={styles.stepperRow} style={{ marginTop: 14 }}>
+              <span>Weekly goal</span>
+              <div className={styles.stepper}>
+                <button className={styles.stepBtn} onClick={() => setGymTarget(gymTarget - 1)}>−</button>
+                <span className={styles.stepperVal}>{gymTarget}x</span>
+                <button className={styles.stepBtn} onClick={() => setGymTarget(gymTarget + 1)}>+</button>
+              </div>
+            </div>
+          </div>
+          <div className={styles.note} style={{ marginTop: 20 }}>Recent sessions</div>
+          {recentGym.map((s) => (
+            <div key={s.date} className={styles.recentRow}>
+              <span>{new Date(s.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+              <span className={styles.subScore}>{s.types && s.types.length ? s.types.join(' · ') : '—'}</span>
+            </div>
+          ))}
         </div>
       )}
 
       {tab === 'calendar' && (
         <div>
           <div className={styles.calHead}>
-            <button
-              className={styles.calNav}
-              onClick={() => goMonth(-1)}
-              disabled={calOffset <= -MAX_MONTHS_BACK}
-              aria-label="Previous month"
-            >
+            <button className={styles.calNav} onClick={() => goMonth(-1)} disabled={calOffset <= -MAX_MONTHS_BACK} aria-label="Previous month" style={{ color: 'var(--ink)' }}>
               <Chevron dir="left" />
             </button>
             <div className={styles.calMonth}>{monthLabel}</div>
-            <button
-              className={styles.calNav}
-              onClick={() => goMonth(1)}
-              disabled={calOffset >= 0}
-              aria-label="Next month"
-            >
+            <button className={styles.calNav} onClick={() => goMonth(1)} disabled={calOffset >= 0} aria-label="Next month" style={{ color: 'var(--ink)' }}>
               <Chevron dir="right" />
             </button>
           </div>
           <div className={styles.calLegend}>
-            {viewGoals.map((g) => (
-              <span key={g.id}>
-                <i style={{ background: goalColor(g) }} />
-                {g.name}
-              </span>
+            <span><i style={{ background: GYM_COLOR }} />Gym</span>
+            {goals.map((g) => (
+              <span key={g.id}><i style={{ background: taskColor(g) }} />{g.name}</span>
             ))}
           </div>
           <div className={styles.calGrid}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-              <div key={i} className={styles.calDow}>
-                {d}
-              </div>
+            {DOW.map((d, i) => (
+              <div key={i} className={styles.calDow}>{d}</div>
             ))}
-            {Array.from({ length: startDow }).map((_, i) => (
-              <div key={`e${i}`} />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, i) => {
-              const d = i + 1;
-              const key = dateStr(new Date(year, month, d));
-              const isToday = calOffset === 0 && d === now.getDate();
-              const future = calOffset === 0 && d > now.getDate();
+            {Array.from({ length: startDow }, (_, i) => <div key={`b${i}`} />)}
+            {Array.from({ length: daysInMonth }, (_, i) => {
+              const ds = dateStr(new Date(year, month, i + 1));
+              const isToday = ds === today;
               return (
                 <div
-                  key={d}
+                  key={ds}
                   className={`${styles.calCell} ${isToday ? styles.calToday : ''}`}
-                  style={isToday ? { borderColor: viewUser.color } : undefined}
+                  style={{ overflow: 'hidden', ...(isToday ? { borderColor: me.color } : {}) }}
                 >
-                  <div className={styles.calDate}>{d}</div>
+                  <div className={styles.calDate}>{i + 1}</div>
                   <div className={styles.calMarks}>
-                    {!future &&
-                      viewGoals
-                        .filter((g) =>
-                          checkins.some(
-                            (c) => c.user_id === viewUser.id && c.goal_id === g.id && c.date === key
-                          )
-                        )
-                        .map((g) => <i key={g.id} style={{ background: goalColor(g) }} />)}
+                    {gymSet.has(ds) && <i style={{ background: GYM_COLOR }} />}
+                    {goals.map((g) =>
+                      checkins.some((c) => c.goal_id === g.id && c.date === ds) ? (
+                        <i key={g.id} style={{ background: taskColor(g) }} />
+                      ) : null
+                    )}
                   </div>
                 </div>
               );
@@ -492,79 +553,10 @@ export default function Home() {
         </div>
       )}
 
-      {tab === 'settings' && (
-        <div>
-          <div className={styles.pageTitle}>Your goals</div>
-          {goals.map((g) => {
-            const ug = userGoals.find((x) => x.goal_id === g.id);
-            if (!ug) return null;
-            const shownTarget = ug.use_group_default ? g.target_days : ug.custom_target;
-            return (
-              <div key={g.id} className={styles.settingCard}>
-                <div className={styles.settingTop}>
-                  <div className={styles.goalName}>{g.name}</div>
-                  <button
-                    className={`${styles.switchTrack} ${ug.is_on ? styles.switchOn : ''}`}
-                    onClick={() => updateUserGoal(ug.id, { is_on: !ug.is_on })}
-                    aria-label={`Turn ${g.name} ${ug.is_on ? 'off' : 'on'}`}
-                  >
-                    <i className={styles.knob} />
-                  </button>
-                </div>
-                <div className={`${styles.settingBody} ${!ug.is_on ? styles.disabled : ''}`}>
-                  <div className={styles.stepperRow}>
-                    <span>Your target</span>
-                    <div className={styles.stepper}>
-                      <button
-                        className={styles.stepBtn}
-                        onClick={() =>
-                          !ug.use_group_default &&
-                          updateUserGoal(ug.id, { custom_target: Math.max(1, ug.custom_target - 1) })
-                        }
-                      >
-                        −
-                      </button>
-                      <span className={styles.stepperVal}>{shownTarget}/7</span>
-                      <button
-                        className={styles.stepBtn}
-                        onClick={() =>
-                          !ug.use_group_default &&
-                          updateUserGoal(ug.id, { custom_target: Math.min(7, ug.custom_target + 1) })
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <label className={styles.defaultRow}>
-                    <input
-                      type="checkbox"
-                      className={styles.sqCheck}
-                      checked={ug.use_group_default}
-                      onChange={(e) =>
-                        updateUserGoal(ug.id, {
-                          use_group_default: e.target.checked,
-                          custom_target: g.target_days,
-                        })
-                      }
-                    />
-                    Use group default ({g.target_days}/7)
-                  </label>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
           {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`}
-              onClick={() => setTab(key)}
-            >
+            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => setTab(key)}>
               {label}
             </button>
           ))}
