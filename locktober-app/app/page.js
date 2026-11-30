@@ -421,7 +421,7 @@ export default function Home() {
 
       {tab === 'daily' && (
         <div>
-          <div className={styles.headline} style={{ color: me.color }}>{me.name}</div>
+          <div className={styles.pageTitle}>Daily</div>
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
           {daily.length === 0 && <div className={styles.note}>No daily tasks yet. Add one below.</div>}
