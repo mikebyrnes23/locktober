@@ -260,6 +260,11 @@ export default function Home() {
     setArchived((p) => [...p, g]);
     await supabase.from('goals').update({ archived: true }).eq('id', id);
   }
+  async function setTaskTarget(id, n) {
+    if (n < 1 || n > 7) return;
+    setGoals((p) => p.map((g) => (g.id === id ? { ...g, target_days: n } : g)));
+    await supabase.from('goals').update({ target_days: n }).eq('id', id);
+  }
   async function restoreTask(id) {
     const g = archived.find((x) => x.id === id);
     if (!g) return;
@@ -479,6 +484,16 @@ export default function Home() {
                   ))}
                   <span className={styles.streakRight}>{st} wk streak</span>
                 </div>
+                {editing && (
+                  <div className={styles.stepperRow} style={{ marginTop: 14 }}>
+                    <span>Weekly goal</span>
+                    <div className={styles.stepper}>
+                      <button className={styles.stepBtn} onClick={() => setTaskTarget(g.id, g.target_days - 1)}>−</button>
+                      <span className={styles.stepperVal}>{g.target_days}x</span>
+                      <button className={styles.stepBtn} onClick={() => setTaskTarget(g.id, g.target_days + 1)}>+</button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
