@@ -4,7 +4,18 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import styles from './page.module.css';
 
-const GOAL_COLORS = ['#3a5fb5', '#2f6f4f', '#b5482f', '#a3762a', '#6b4fa0'];
+const GOAL_COLORS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0'];
+// brighter versions of the stored user colors so they read on the dark background
+const BRIGHT = {
+  '#3a5fb5': '#5b82e0',
+  '#2f6f4f': '#4fae82',
+  '#b5482f': '#e0714f',
+  '#a3762a': '#d9a441',
+  '#6b4fa0': '#9a7de0',
+  '#0e8a8a': '#2fc0c0',
+  '#c2487a': '#e86ba0',
+};
+const tone = (c) => BRIGHT[c] || c;
 const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
 
@@ -65,7 +76,7 @@ async function fetchCheckins(startStr, endStr) {
 
 function Chevron({ dir }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171c" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
       <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
     </svg>
   );
@@ -101,7 +112,7 @@ export default function Home() {
       supabase.from('goals').select('*'),
     ]);
     const goalList = sortGoals(g || []);
-    setUsers(u || []);
+    setUsers((u || []).map((x) => ({ ...x, color: tone(x.color) })));
     setGoals(goalList);
 
     const { data: ugAll } = await supabase.from('user_goals').select('*');
@@ -416,22 +427,6 @@ export default function Home() {
 
       {tab === 'calendar' && (
         <div>
-          <div className={styles.viewRow}>
-            <span>Viewing</span>
-            <select
-              className={styles.viewSelect}
-              value={viewUser.id}
-              onChange={(e) => setCalUserId(e.target.value)}
-            >
-              {[...users]
-                .sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : 0))
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.id === me.id ? `${u.name} (you)` : u.name}
-                  </option>
-                ))}
-            </select>
-          </div>
           <div className={styles.calHead}>
             <button
               className={styles.calNav}

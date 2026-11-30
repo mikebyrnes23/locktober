@@ -6,7 +6,7 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     title: "WinterArc",
-    statusBarStyle: "default",
+    statusBarStyle: "black",
   },
 };
 
@@ -14,7 +14,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f6f7f9",
+  themeColor: "#0e1014",
 };
 
 export default function RootLayout({ children }) {
