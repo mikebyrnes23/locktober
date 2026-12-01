@@ -20,6 +20,7 @@ const GYM_TYPES = ['Push', 'Pull', 'Legs', 'Arms', 'Upper', 'Lower'];
 const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
 const WEEKS_BACK = 16;
+const TYPE_ABBR = { Push: 'PSH', Pull: 'PLL', Legs: 'LEG', Arms: 'ARM', Upper: 'UPR', Lower: 'LWR' };
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
@@ -95,6 +96,7 @@ export default function Home() {
   const [dayOffset, setDayOffset] = useState(0);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [calView, setCalView] = useState('tasks');
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
 
@@ -576,12 +578,19 @@ export default function Home() {
               <Chevron dir="right" />
             </button>
           </div>
-          <div className={styles.calLegend}>
-            <span><i style={{ background: GYM_COLOR }} />Gym</span>
-            {goals.map((g) => (
-              <span key={g.id}><i style={{ background: taskColor(g) }} />{g.name}</span>
-            ))}
+          <div className={styles.viewToggleRow}>
+            <button className={styles.viewToggle} onClick={() => setCalView(calView === 'tasks' ? 'gym' : 'tasks')}>
+              {calView === 'tasks' ? 'Gym view' : 'Task view'}
+            </button>
           </div>
+          {calView === 'tasks' && (
+            <div className={styles.calLegend}>
+              <span><i style={{ background: GYM_COLOR }} />Gym</span>
+              {goals.map((g) => (
+                <span key={g.id}><i style={{ background: taskColor(g) }} />{g.name}</span>
+              ))}
+            </div>
+          )}
           <div className={styles.calGrid}>
             {DOW.map((d, i) => (
               <div key={i} className={styles.calDow}>{d}</div>
@@ -597,14 +606,31 @@ export default function Home() {
                   style={{ overflow: 'hidden', ...(isToday ? { borderColor: me.color } : {}) }}
                 >
                   <div className={styles.calDate}>{i + 1}</div>
-                  <div className={styles.calMarks}>
-                    {gymSet.has(ds) && <i style={{ background: GYM_COLOR }} />}
-                    {goals.map((g) =>
-                      checkins.some((c) => c.goal_id === g.id && c.date === ds) ? (
-                        <i key={g.id} style={{ background: taskColor(g) }} />
-                      ) : null
-                    )}
-                  </div>
+                  {calView === 'gym' ? (
+                    <div className={styles.gymLabels}>
+                      {gymSet.has(ds) ? (
+                        (() => {
+                          const t = gym.find((x) => x.date === ds)?.types || [];
+                          return t.length ? (
+                            t.map((x) => <span key={x} style={{ color: GYM_COLOR }}>{TYPE_ABBR[x] || x}</span>)
+                          ) : (
+                            <span style={{ color: GYM_COLOR }}>GYM</span>
+                          );
+                        })()
+                      ) : ds <= today ? (
+                        <span className={styles.restLabel}>rest</span>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className={styles.calMarks}>
+                      {gymSet.has(ds) && <i style={{ background: GYM_COLOR }} />}
+                      {goals.map((g) =>
+                        checkins.some((c) => c.goal_id === g.id && c.date === ds) ? (
+                          <i key={g.id} style={{ background: taskColor(g) }} />
+                        ) : null
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
