@@ -379,7 +379,6 @@ export default function Home() {
     ['weekly', 'Weekly'],
     ['gym', 'Gym'],
     ['calendar', 'Calendar'],
-    ['settings', 'Settings'],
   ];
 
   const dayPicker = (
@@ -451,7 +450,19 @@ export default function Home() {
     <main className={styles.wrap}>
       <div className={styles.header}>
         <div className={styles.wordmark}>WinterArc</div>
-        <button
+        <div className={styles.headerRight}>
+          <button
+            className={`${styles.gearBtn} ${tab === 'settings' ? styles.gearOn : ''}`}
+            onClick={() => setTab('settings')}
+            aria-label="Settings"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+              <rect x="14" y="4" width="4" height="6" />
+              <rect x="6" y="14" width="4" height="6" />
+            </svg>
+          </button>
+          <button
           className={styles.avatar}
           style={{ background: accent }}
           onClick={switchUser}
@@ -459,6 +470,7 @@ export default function Home() {
         >
           {me.name.charAt(0)}
         </button>
+        </div>
       </div>
 
       {tab === 'daily' && (
