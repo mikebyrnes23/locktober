@@ -31,7 +31,7 @@ const BADGE_DEFS = [
   { id: 'locked', name: 'Locked In', desc: 'Consecutive weeks hitting your gym goal', unit: 'weeks', steps: [2, 4, 8, 16], how: 'Hit your weekly gym goal (Sunday to Saturday) in a row. Missing a week resets the run.' },
   { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log more sessions than your weekly gym goal in a single week.' },
   { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log a Push, a Pull and a Legs session in the same week.' },
-  { id: 'buddy', name: 'Gym Buddy', desc: 'Sessions trained with a friend', unit: 'sessions', steps: [3, 10, 25, 50], how: 'Log a session with a friend selected under "Went with".' },
+  { id: 'buddy', name: 'Gym Buddy', desc: 'Sessions trained with a friend', unit: 'sessions', steps: [10, 25, 50, 100], how: 'Log a session with a friend selected under "Went with".' },
   { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100], how: 'Log a session with Legs selected.' },
 ];
 
@@ -370,11 +370,33 @@ export default function Home() {
     }
   }
 
+  // mirror a "went with" tag onto the friend's own gym log
+  async function linkFriend(date, uid) {
+    const { data: ex } = await supabase.from('gym_sessions').select('*').eq('user_id', uid).eq('date', date).maybeSingle();
+    if (ex) {
+      if (!(ex.with_ids || []).includes(me.id)) {
+        await supabase.from('gym_sessions').update({ with_ids: [...(ex.with_ids || []), me.id] }).eq('id', ex.id);
+      }
+    } else {
+      await supabase.from('gym_sessions').insert({ user_id: uid, date, types: [], with_ids: [me.id], auto_from: me.id });
+    }
+  }
+  async function unlinkFriend(date, uid) {
+    const { data: ex } = await supabase.from('gym_sessions').select('*').eq('user_id', uid).eq('date', date).maybeSingle();
+    if (!ex) return;
+    if (ex.auto_from === me.id && (ex.types || []).length === 0) {
+      await supabase.from('gym_sessions').delete().eq('id', ex.id);
+    } else {
+      await supabase.from('gym_sessions').update({ with_ids: (ex.with_ids || []).filter((i) => i !== me.id) }).eq('id', ex.id);
+    }
+  }
+
   async function toggleGym(date) {
     const existing = gym.find((s) => s.date === date);
     if (existing) {
       setGym((p) => p.filter((s) => s !== existing));
       await supabase.from('gym_sessions').delete().match({ user_id: me.id, date });
+      for (const uid of existing.with_ids || []) await unlinkFriend(date, uid);
     } else {
       const temp = { user_id: me.id, date, types: [], with_ids: [] };
       setGym((p) => [...p, temp]);
@@ -396,6 +418,8 @@ export default function Home() {
     const with_ids = cur.includes(uid) ? cur.filter((i) => i !== uid) : [...cur, uid];
     setGym((p) => p.map((x) => (x.date === date ? { ...x, with_ids } : x)));
     await supabase.from('gym_sessions').update({ with_ids }).match({ user_id: me.id, date });
+    if (cur.includes(uid)) await unlinkFriend(date, uid);
+    else await linkFriend(date, uid);
   }
   async function setGymTarget(n) {
     if (n < 1 || n > 7) return;
