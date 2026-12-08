@@ -371,20 +371,22 @@ export default function Home() {
   }
 
   // mirror a "went with" tag onto the friend's own gym log
-  async function linkFriend(date, uid) {
+  const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
+  async function linkFriend(date, uid, myTypes) {
     const { data: ex } = await supabase.from('gym_sessions').select('*').eq('user_id', uid).eq('date', date).maybeSingle();
     if (ex) {
-      if (!(ex.with_ids || []).includes(me.id)) {
-        await supabase.from('gym_sessions').update({ with_ids: [...(ex.with_ids || []), me.id] }).eq('id', ex.id);
-      }
+      const patch = {};
+      if (!(ex.with_ids || []).includes(me.id)) patch.with_ids = [...(ex.with_ids || []), me.id];
+      if ((ex.types || []).length === 0 && myTypes.length) patch.types = myTypes;
+      if (Object.keys(patch).length) await supabase.from('gym_sessions').update(patch).eq('id', ex.id);
     } else {
-      await supabase.from('gym_sessions').insert({ user_id: uid, date, types: [], with_ids: [me.id], auto_from: me.id });
+      await supabase.from('gym_sessions').insert({ user_id: uid, date, types: myTypes, with_ids: [me.id], auto_from: me.id });
     }
   }
-  async function unlinkFriend(date, uid) {
+  async function unlinkFriend(date, uid, myTypes) {
     const { data: ex } = await supabase.from('gym_sessions').select('*').eq('user_id', uid).eq('date', date).maybeSingle();
     if (!ex) return;
-    if (ex.auto_from === me.id && (ex.types || []).length === 0) {
+    if (ex.auto_from === me.id && sameSet(ex.types, myTypes)) {
       await supabase.from('gym_sessions').delete().eq('id', ex.id);
     } else {
       await supabase.from('gym_sessions').update({ with_ids: (ex.with_ids || []).filter((i) => i !== me.id) }).eq('id', ex.id);
@@ -396,7 +398,7 @@ export default function Home() {
     if (existing) {
       setGym((p) => p.filter((s) => s !== existing));
       await supabase.from('gym_sessions').delete().match({ user_id: me.id, date });
-      for (const uid of existing.with_ids || []) await unlinkFriend(date, uid);
+      for (const uid of existing.with_ids || []) await unlinkFriend(date, uid, existing.types || []);
     } else {
       const temp = { user_id: me.id, date, types: [], with_ids: [] };
       setGym((p) => [...p, temp]);
@@ -410,6 +412,13 @@ export default function Home() {
     const types = s.types.includes(type) ? s.types.filter((t) => t !== type) : [...s.types, type];
     setGym((p) => p.map((x) => (x.date === date ? { ...x, types } : x)));
     await supabase.from('gym_sessions').update({ types }).match({ user_id: me.id, date });
+    // keep friends' auto-logged copies in step, unless they changed theirs
+    for (const uid of s.with_ids || []) {
+      const { data: ex } = await supabase.from('gym_sessions').select('*').eq('user_id', uid).eq('date', date).maybeSingle();
+      if (ex && ex.auto_from === me.id && sameSet(ex.types, s.types)) {
+        await supabase.from('gym_sessions').update({ types }).eq('id', ex.id);
+      }
+    }
   }
   async function toggleGymWith(date, uid) {
     const s = gym.find((x) => x.date === date);
@@ -418,8 +427,8 @@ export default function Home() {
     const with_ids = cur.includes(uid) ? cur.filter((i) => i !== uid) : [...cur, uid];
     setGym((p) => p.map((x) => (x.date === date ? { ...x, with_ids } : x)));
     await supabase.from('gym_sessions').update({ with_ids }).match({ user_id: me.id, date });
-    if (cur.includes(uid)) await unlinkFriend(date, uid);
-    else await linkFriend(date, uid);
+    if (cur.includes(uid)) await unlinkFriend(date, uid, s.types || []);
+    else await linkFriend(date, uid, s.types || []);
   }
   async function setGymTarget(n) {
     if (n < 1 || n > 7) return;
