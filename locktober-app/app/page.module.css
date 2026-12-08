@@ -494,3 +494,6 @@
   .toast { bottom: 28px; max-width: 420px; }
 }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.withRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.withRow .typeBtn { padding: 10px 14px; }

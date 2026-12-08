@@ -31,6 +31,7 @@ const BADGE_DEFS = [
   { id: 'locked', name: 'Locked In', desc: 'Consecutive weeks hitting your gym goal', unit: 'weeks', steps: [2, 4, 8, 16], how: 'Hit your weekly gym goal (Sunday to Saturday) in a row. Missing a week resets the run.' },
   { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log more sessions than your weekly gym goal in a single week.' },
   { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log a Push, a Pull and a Legs session in the same week.' },
+  { id: 'buddy', name: 'Gym Buddy', desc: 'Sessions trained with a friend', unit: 'sessions', steps: [3, 10, 25, 50], how: 'Log a session with a friend selected under "Went with".' },
   { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100], how: 'Log a session with Legs selected.' },
 ];
 
@@ -67,6 +68,7 @@ function computeBadges(gym, target) {
       const t = new Set(weeks[k].flatMap((x) => x.types || []));
       return t.has('Push') && t.has('Pull') && t.has('Legs');
     }).length,
+    buddy: gym.filter((x) => (x.with_ids || []).length > 0).length,
     legs: gym.filter((x) => (x.types || []).includes('Legs')).length,
   };
   return BADGE_DEFS.map((b) => {
@@ -133,6 +135,13 @@ const GLYPHS = {
   ),
   over: <path d="M12 3l2.8 6 6.2.7-4.7 4.3 1.4 6.5L12 17.2 6.3 20.5l1.4-6.5L3 9.7 9.2 9z" />,
   split: <path d="M5 19v-6M10 19V8M15 19v-9M20 19V5" />,
+  buddy: (
+    <g>
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 14c3 0 5 2 5 5" />
+    </g>
+  ),
   legs: <path d="M6 11l6-6 6 6M6 19l6-6 6 6" />,
 };
 
@@ -367,7 +376,7 @@ export default function Home() {
       setGym((p) => p.filter((s) => s !== existing));
       await supabase.from('gym_sessions').delete().match({ user_id: me.id, date });
     } else {
-      const temp = { user_id: me.id, date, types: [] };
+      const temp = { user_id: me.id, date, types: [], with_ids: [] };
       setGym((p) => [...p, temp]);
       const { data } = await supabase.from('gym_sessions').insert(temp).select();
       if (data) setGym((p) => p.map((s) => (s === temp ? data[0] : s)));
@@ -379,6 +388,14 @@ export default function Home() {
     const types = s.types.includes(type) ? s.types.filter((t) => t !== type) : [...s.types, type];
     setGym((p) => p.map((x) => (x.date === date ? { ...x, types } : x)));
     await supabase.from('gym_sessions').update({ types }).match({ user_id: me.id, date });
+  }
+  async function toggleGymWith(date, uid) {
+    const s = gym.find((x) => x.date === date);
+    if (!s) return;
+    const cur = s.with_ids || [];
+    const with_ids = cur.includes(uid) ? cur.filter((i) => i !== uid) : [...cur, uid];
+    setGym((p) => p.map((x) => (x.date === date ? { ...x, with_ids } : x)));
+    await supabase.from('gym_sessions').update({ with_ids }).match({ user_id: me.id, date });
   }
   async function setGymTarget(n) {
     if (n < 1 || n > 7) return;
@@ -704,6 +721,25 @@ export default function Home() {
               ))}
             </div>
           )}
+          {todaysGym && users.length > 1 && (
+            <div>
+              <div className={styles.note} style={{ marginTop: 14, marginBottom: 8 }}>Went with</div>
+              <div className={styles.withRow}>
+                {users.filter((u) => u.id !== me.id).map((u) => {
+                  const on = (todaysGym.with_ids || []).includes(u.id);
+                  return (
+                    <button
+                      key={u.id}
+                      className={`${styles.typeBtn} ${on ? styles.typeBtnOn : ''}`}
+                      onClick={() => toggleGymWith(editDate, u.id)}
+                    >
+                      {u.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className={styles.friendCard} style={{ marginTop: 18 }}>
             <div className={styles.taskTop}>
               <span className={styles.goalName}>This week</span>
@@ -735,7 +771,12 @@ export default function Home() {
           {recentGym.map((s) => (
             <div key={s.date} className={styles.recentRow}>
               <span>{new Date(s.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-              <span className={styles.subScore}>{s.types && s.types.length ? s.types.join(' · ') : '—'}</span>
+              <span className={styles.subScore}>
+                {[
+                  s.types && s.types.length ? s.types.join(' · ') : '',
+                  (s.with_ids || []).length ? 'with ' + (s.with_ids || []).map((id) => users.find((u) => u.id === id)?.name).filter(Boolean).join(', ') : '',
+                ].filter(Boolean).join(' · ') || '—'}
+              </span>
             </div>
           ))}
         </div>
