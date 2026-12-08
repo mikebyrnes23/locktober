@@ -201,6 +201,7 @@ export default function Home() {
   const [theme, setTheme] = useState('dark');
   const [toast, setToast] = useState(null);
   const [selBadge, setSelBadge] = useState(null);
+  const [friendPicker, setFriendPicker] = useState(false);
   const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
@@ -754,25 +755,50 @@ export default function Home() {
               ))}
             </div>
           )}
-          {todaysGym && users.length > 1 && (
-            <div>
-              <div className={styles.note} style={{ marginTop: 14, marginBottom: 8 }}>Went with</div>
-              <div className={styles.withRow}>
-                {users.filter((u) => u.id !== me.id).map((u) => {
-                  const on = (todaysGym.with_ids || []).includes(u.id);
-                  return (
+          {todaysGym && users.length > 1 && (() => {
+            const others = users.filter((u) => u.id !== me.id);
+            const lifted = new Set(gym.flatMap((x) => x.with_ids || []));
+            const mine = todaysGym.with_ids || [];
+            const quick = others.filter((u) => lifted.has(u.id) || mine.includes(u.id));
+            const rest = others.filter((u) => !quick.some((q) => q.id === u.id));
+            return (
+              <div>
+                <div className={styles.note} style={{ marginTop: 14, marginBottom: 8 }}>Went with</div>
+                <div className={styles.withRow}>
+                  {quick.map((u) => (
                     <button
                       key={u.id}
-                      className={`${styles.typeBtn} ${on ? styles.typeBtnOn : ''}`}
+                      className={`${styles.typeBtn} ${mine.includes(u.id) ? styles.typeBtnOn : ''}`}
                       onClick={() => toggleGymWith(editDate, u.id)}
                     >
                       {u.name}
                     </button>
-                  );
-                })}
+                  ))}
+                  {rest.length > 0 && (
+                    <button className={styles.typeBtn} onClick={() => setFriendPicker(!friendPicker)} aria-label="Add a friend">
+                      {friendPicker ? '✕' : '+'}
+                    </button>
+                  )}
+                </div>
+                {friendPicker && rest.length > 0 && (
+                  <div className={styles.withRow} style={{ marginTop: 8 }}>
+                    {rest.map((u) => (
+                      <button
+                        key={u.id}
+                        className={styles.typeBtn}
+                        onClick={() => {
+                          toggleGymWith(editDate, u.id);
+                          setFriendPicker(false);
+                        }}
+                      >
+                        {u.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
           <div className={styles.friendCard} style={{ marginTop: 18 }}>
             <div className={styles.taskTop}>
               <span className={styles.goalName}>This week</span>
@@ -981,7 +1007,7 @@ export default function Home() {
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
           {tabs.map(([key, label]) => (
-            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); }}>
+            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); setFriendPicker(false); }}>
               {label}
             </button>
           ))}
