@@ -32,3 +32,22 @@ button {
   font-family: inherit;
   cursor: pointer;
 }
+
+:root[data-theme='light'] {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #14171c;
+  --sub: #6b7280;
+  --track: #dfe2e7;
+  --line: #cfd4dc;
+  color-scheme: light;
+}
+:root[data-theme='grey'] {
+  --bg: #2a2d33;
+  --panel: #363a41;
+  --ink: #eceef2;
+  --sub: #a4aab5;
+  --track: #4a4f58;
+  --line: #5a606b;
+  color-scheme: dark;
+}

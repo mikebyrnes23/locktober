@@ -21,6 +21,9 @@ const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
 const WEEKS_BACK = 16;
 const TYPE_ABBR = { Push: 'PSH', Pull: 'PLL', Legs: 'LEG', Arms: 'ARM', Upper: 'UPR', Lower: 'LWR' };
+const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['grey', 'Grey']];
+const ACCENTS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
+const THEME_BG = { dark: '#0e1014', light: '#f6f7f9', grey: '#2a2d33' };
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
@@ -97,6 +100,8 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [calView, setCalView] = useState('tasks');
+  const [theme, setTheme] = useState('dark');
+  const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
 
@@ -133,6 +138,40 @@ export default function Home() {
       setGym(gs);
     }
     setLoading(false);
+  }
+
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem('wa_theme');
+      if (t && THEME_BG[t]) setTheme(t);
+      setAccentPref(localStorage.getItem('wa_accent') || null);
+    } catch (e) {}
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_BG[theme]);
+  }, [theme]);
+
+  const accent = accentPref || me?.color || '#5b82e0';
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent', accent);
+  }, [accent]);
+
+  function chooseTheme(t) {
+    setTheme(t);
+    try {
+      localStorage.setItem('wa_theme', t);
+    } catch (e) {}
+  }
+  function chooseAccent(c) {
+    setAccentPref(c);
+    try {
+      if (c) localStorage.setItem('wa_accent', c);
+      else localStorage.removeItem('wa_accent');
+    } catch (e) {}
   }
 
   useEffect(() => {
@@ -340,6 +379,7 @@ export default function Home() {
     ['weekly', 'Weekly'],
     ['gym', 'Gym'],
     ['calendar', 'Calendar'],
+    ['settings', 'Settings'],
   ];
 
   const dayPicker = (
@@ -413,7 +453,7 @@ export default function Home() {
         <div className={styles.wordmark}>WinterArc</div>
         <button
           className={styles.avatar}
-          style={{ background: me.color }}
+          style={{ background: accent }}
           onClick={switchUser}
           aria-label={`Signed in as ${me.name}. Tap to switch user.`}
         >
@@ -433,7 +473,7 @@ export default function Home() {
             return (
               <div key={g.id} className={styles.goalRow}>
                 <button className={styles.goalBtn} onClick={() => toggleCheckin(g.id, editDate)}>
-                  <span className={styles.checkBox} style={done ? { background: me.color, borderColor: me.color } : undefined}>
+                  <span className={styles.checkBox} style={done ? { background: accent, borderColor: accent } : undefined}>
                     {done && <Check />}
                   </span>
                   <span className={styles.goalMain}>
@@ -471,7 +511,7 @@ export default function Home() {
                     <button className={styles.removeBtn} onClick={() => archiveTask(g.id)} aria-label={`Remove ${g.name}`}>✕</button>
                   )}
                 </div>
-                <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${pct}%`, background: me.color }} /></div>
+                <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${pct}%`, background: accent }} /></div>
                 <div className={styles.weekStrip}>
                   {gymWeek.map((d, i) => (
                     <button
@@ -479,7 +519,7 @@ export default function Home() {
                       disabled={d > today}
                       className={styles.dayCell}
                       onClick={() => toggleCheckin(g.id, d)}
-                      style={days.has(d) ? { background: me.color, borderColor: me.color, color: '#fff' } : undefined}
+                      style={days.has(d) ? { background: accent, borderColor: accent, color: '#fff' } : undefined}
                     >
                       {DOW[i]}
                     </button>
@@ -511,7 +551,7 @@ export default function Home() {
           {dayPicker}
           <div className={styles.goalRow}>
             <button className={styles.goalBtn} onClick={() => toggleGym(editDate)}>
-              <span className={styles.checkBox} style={todaysGym ? { background: me.color, borderColor: me.color } : undefined}>
+              <span className={styles.checkBox} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
                 {todaysGym && <Check />}
               </span>
               <span className={styles.goalMain}><span className={styles.goalName}>Went to the gym</span></span>
@@ -535,13 +575,13 @@ export default function Home() {
               <span className={styles.goalName}>This week</span>
               <span className={styles.subScore}>{gymHits}/{gymTarget} · {gymPct}%</span>
             </div>
-            <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${gymPct}%`, background: me.color }} /></div>
+            <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${gymPct}%`, background: accent }} /></div>
             <div className={styles.weekStrip}>
               {gymWeek.map((d, i) => (
                 <span
                   key={d}
                   className={styles.dayCell}
-                  style={gymSet.has(d) ? { background: me.color, borderColor: me.color, color: '#fff' } : undefined}
+                  style={gymSet.has(d) ? { background: accent, borderColor: accent, color: '#fff' } : undefined}
                 >
                   {DOW[i]}
                 </span>
@@ -603,7 +643,7 @@ export default function Home() {
                 <div
                   key={ds}
                   className={`${styles.calCell} ${isToday ? styles.calToday : ''}`}
-                  style={{ overflow: 'hidden', ...(isToday ? { borderColor: me.color } : {}) }}
+                  style={{ overflow: 'hidden', ...(isToday ? { borderColor: accent } : {}) }}
                 >
                   <div className={styles.calDate}>{i + 1}</div>
                   {calView === 'gym' ? (
@@ -634,6 +674,45 @@ export default function Home() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {tab === 'settings' && (
+        <div>
+          <div className={styles.pageTitle}>Settings</div>
+          <div className={styles.note} style={{ marginTop: 0 }}>Theme</div>
+          <div className={styles.dayPick} style={{ marginTop: 8 }}>
+            {THEMES.map(([key, label]) => (
+              <button
+                key={key}
+                className={`${styles.dayBtn} ${theme === key ? styles.dayBtnActive : ''}`}
+                onClick={() => chooseTheme(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className={styles.note} style={{ marginTop: 22 }}>Primary color</div>
+          <div className={styles.swatchRow}>
+            {ACCENTS.map((c) => (
+              <button
+                key={c}
+                className={styles.swatch}
+                style={{ background: c, borderColor: accent === c ? 'var(--ink)' : 'transparent' }}
+                onClick={() => chooseAccent(c)}
+                aria-label={`Use color ${c}`}
+              >
+                {accent === c && <Check size={20} />}
+              </button>
+            ))}
+          </div>
+          {accentPref && (
+            <button className={styles.linkBtn} onClick={() => chooseAccent(null)}>Reset to my default color</button>
+          )}
+          <div className={styles.note} style={{ marginTop: 22 }}>Settings are saved on this device.</div>
+          <div className={styles.actionRow} style={{ marginTop: 22 }}>
+            <button className={styles.actionBtn} onClick={switchUser}>Switch user</button>
           </div>
         </div>
       )}
