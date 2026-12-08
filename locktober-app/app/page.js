@@ -80,56 +80,6 @@ function computeBadges(gym, target) {
 
 const TAB_LABELS = { daily: 'Daily', weekly: 'Weekly', gym: 'Gym', calendar: 'Calendar' };
 const DEFAULT_ORDER = ['daily', 'weekly', 'gym', 'calendar'];
-function monthStats(y, m, cutoff, gym, checkins, goals, target) {
-  const dim = new Date(y, m + 1, 0).getDate();
-  const last = Math.min(cutoff, dim);
-  const ds = (d) => dateStr(new Date(y, m, d));
-  const start = ds(1);
-  const end = ds(last);
-  const inR = (d) => d >= start && d <= end;
-  const sats = [];
-  for (let d = 1; d <= last; d++) if (new Date(y, m, d).getDay() === 6) sats.push(d);
-  const weekDays = (sat) => Array.from({ length: 7 }, (_, i) => ds(sat - i));
-  const g = gym.filter((x) => inR(x.date));
-  const gymDates = new Set(gym.map((x) => x.date));
-  const types = {};
-  let untyped = 0;
-  const buddies = {};
-  g.forEach((x) => {
-    if (!(x.types || []).length) untyped++;
-    (x.types || []).forEach((t) => (types[t] = (types[t] || 0) + 1));
-    (x.with_ids || []).forEach((id) => (buddies[id] = (buddies[id] || 0) + 1));
-  });
-  const tasks = goals.map((goal) => {
-    const all = new Set(checkins.filter((c) => c.goal_id === goal.id).map((c) => c.date));
-    if (goal.kind === 'weekly') {
-      const hit = sats.filter((sat) => weekDays(sat).filter((d) => all.has(d)).length >= goal.target_days).length;
-      return { id: goal.id, kind: 'weekly', weeksHit: hit, weeksTotal: sats.length };
-    }
-    let done = 0;
-    let best = 0;
-    let run = 0;
-    for (let d = 1; d <= last; d++) {
-      if (all.has(ds(d))) {
-        done++;
-        run++;
-        best = Math.max(best, run);
-      } else run = 0;
-    }
-    return { id: goal.id, kind: 'daily', done, days: last, best };
-  });
-  return {
-    days: last,
-    sessions: g.length,
-    weeksHit: sats.filter((sat) => weekDays(sat).filter((d) => gymDates.has(d)).length >= target).length,
-    weeksTotal: sats.length,
-    types,
-    untyped,
-    buddies,
-    tasks,
-  };
-}
-
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
@@ -541,7 +491,7 @@ export default function Home() {
     if (next > 0 || next < -MAX_MONTHS_BACK) return;
     setCalOffset(next);
     const base = new Date();
-    const first = new Date(base.getFullYear(), base.getMonth() + next - 1, 1);
+    const first = new Date(base.getFullYear(), base.getMonth() + next, 1);
     const last = new Date(base.getFullYear(), base.getMonth() + next + 1, 0);
     if (dateStr(first) < dateStr(daysAgo(HISTORY_DAYS))) {
       const [c, gs] = await Promise.all([
@@ -595,83 +545,6 @@ export default function Home() {
   const startDow = viewDate.getDay();
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
-
-  const recapUI = (() => {
-    if (calView !== 'recap') return null;
-    const cutoff = calOffset === 0 ? now.getDate() : 99;
-    const cur = monthStats(year, month, cutoff, gym, checkins, goals, gymTarget);
-    const prev = monthStats(year, month - 1, cutoff, gym, checkins, goals, gymTarget);
-    const prevName = new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short' });
-    const vs = calOffset === 0 ? `vs ${prevName} 1–${cur.days}` : `vs ${prevName}`;
-    const delta = (a, b) => {
-      const d = a - b;
-      if (d === 0) return <span className={styles.deltaFlat}>no change</span>;
-      return (
-        <span style={{ color: d > 0 ? '#4fae82' : '#e0714f' }} className={styles.delta}>
-          {d > 0 ? '▲' : '▼'} {Math.abs(d)} {vs}
-        </span>
-      );
-    };
-    const typeRows = GYM_TYPES.filter((t) => cur.types[t]).map((t) => [t, cur.types[t]]);
-    const topBuddy = Object.entries(cur.buddies).sort((a, b) => b[1] - a[1])[0];
-    const buddyName = topBuddy && users.find((u) => u.id === topBuddy[0])?.name;
-    const sd = cur.sessions - prev.sessions;
-    const headline =
-      cur.sessions === 0
-        ? 'No gym sessions logged yet this month.'
-        : `${cur.sessions} gym session${cur.sessions === 1 ? '' : 's'}${prev.sessions || sd ? (sd === 0 ? ', same as ' + prevName : sd > 0 ? `, up ${sd} from ${prevName}` : `, down ${-sd} from ${prevName}`) : ''}.`;
-    return (
-      <div>
-        {calOffset === 0 && <div className={styles.note} style={{ marginTop: 0 }}>Month in progress: first {cur.days} days, compared with the same days of {prevName}</div>}
-        <div className={styles.friendCard}>
-          <div className={styles.goalName} style={{ fontSize: 20 }}>{headline}</div>
-        </div>
-        <div className={styles.friendCard}>
-          <div className={styles.taskTop}><span className={styles.goalName}>Gym</span></div>
-          <div className={styles.recapRow}><span>Sessions</span><span><b>{cur.sessions}</b> {delta(cur.sessions, prev.sessions)}</span></div>
-          <div className={styles.recapRow}><span>Weeks on goal ({gymTarget}x)</span><span><b>{cur.weeksHit}/{cur.weeksTotal}</b> {delta(cur.weeksHit, prev.weeksHit)}</span></div>
-          {typeRows.length > 0 && (
-            <div className={styles.recapRow}>
-              <span>Types</span>
-              <span className={styles.subScore}>{typeRows.map(([t, n]) => `${t} ${n}`).join(' · ')}{cur.untyped ? ` · untyped ${cur.untyped}` : ''}</span>
-            </div>
-          )}
-          {!typeRows.length && cur.untyped > 0 && <div className={styles.recapRow}><span>Types</span><span className={styles.subScore}>none logged</span></div>}
-          {buddyName && <div className={styles.recapRow}><span>Most trained with</span><span><b>{buddyName}</b> <span className={styles.subScore}>({topBuddy[1]})</span></span></div>}
-        </div>
-        {goals.some((g) => g.kind === 'daily') && (
-          <div className={styles.friendCard}>
-            <div className={styles.taskTop}><span className={styles.goalName}>Daily tasks</span></div>
-            {goals.filter((g) => g.kind === 'daily').map((g) => {
-              const c = cur.tasks.find((t) => t.id === g.id);
-              const p = prev.tasks.find((t) => t.id === g.id);
-              return (
-                <div key={g.id} className={styles.recapBlock}>
-                  <div className={styles.recapRow}><span>{g.name}</span><span><b>{c.done}/{c.days}</b> days · {Math.round((c.done / Math.max(1, c.days)) * 100)}%</span></div>
-                  <div className={styles.recapSub}>{delta(c.done, p.done)} · best streak {c.best}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {goals.some((g) => g.kind === 'weekly') && (
-          <div className={styles.friendCard}>
-            <div className={styles.taskTop}><span className={styles.goalName}>Weekly tasks</span></div>
-            {goals.filter((g) => g.kind === 'weekly').map((g) => {
-              const c = cur.tasks.find((t) => t.id === g.id);
-              const p = prev.tasks.find((t) => t.id === g.id);
-              return (
-                <div key={g.id} className={styles.recapBlock}>
-                  <div className={styles.recapRow}><span>{g.name} ({g.target_days}x)</span><span><b>{c.weeksHit}/{c.weeksTotal}</b> weeks</span></div>
-                  <div className={styles.recapSub}>{delta(c.weeksHit, p.weeksHit)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    );
-  })();
 
   const tabs = tabOrder.map((k) => [k, TAB_LABELS[k]]);
 
@@ -1003,11 +876,9 @@ export default function Home() {
             </button>
           </div>
           <div className={styles.viewToggleRow}>
-            {[['tasks', 'Tasks'], ['gym', 'Gym'], ['recap', 'Recap']].map(([k, l]) => (
-              <button key={k} className={`${styles.viewToggle} ${calView === k ? styles.viewToggleOn : ''}`} onClick={() => setCalView(k)}>
-                {l}
-              </button>
-            ))}
+            <button className={styles.viewToggle} onClick={() => setCalView(calView === 'tasks' ? 'gym' : 'tasks')}>
+              {calView === 'tasks' ? 'Gym view' : 'Task view'}
+            </button>
           </div>
           {calView === 'tasks' && (
             <div className={styles.calLegend}>
@@ -1017,7 +888,6 @@ export default function Home() {
               ))}
             </div>
           )}
-          {calView === 'recap' ? recapUI : (
           <div className={styles.calGrid}>
             {DOW.map((d, i) => (
               <div key={i} className={styles.calDow}>{d}</div>
@@ -1062,7 +932,6 @@ export default function Home() {
               );
             })}
           </div>
-          )}
         </div>
       )}
 
