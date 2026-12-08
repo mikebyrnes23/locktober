@@ -32,7 +32,7 @@ const BADGE_DEFS = [
   { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log more sessions than your weekly gym goal in a single week.' },
   { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log a Push, a Pull and a Legs session in the same week.' },
   { id: 'buddy', name: 'Gym Buddy', desc: 'Sessions trained with a friend', unit: 'sessions', steps: [10, 25, 50, 100], how: 'Log a session with a friend selected under "Went with".' },
-  { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100], how: 'Log a session with Legs selected.' },
+  { id: 'legs', name: 'Leg Day', desc: 'Legs or Lower sessions', unit: 'sessions', steps: [5, 25, 50, 100], how: 'Log a Legs or Lower session.' },
 ];
 
 function computeBadges(gym, target) {
@@ -69,7 +69,7 @@ function computeBadges(gym, target) {
       return t.has('Push') && t.has('Pull') && t.has('Legs');
     }).length,
     buddy: gym.filter((x) => (x.with_ids || []).length > 0).length,
-    legs: gym.filter((x) => (x.types || []).includes('Legs')).length,
+    legs: gym.filter((x) => (x.types || []).some((t) => t === 'Legs' || t === 'Lower')).length,
   };
   return BADGE_DEFS.map((b) => {
     const value = values[b.id];
