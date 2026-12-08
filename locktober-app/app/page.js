@@ -200,25 +200,42 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [calView, setCalView] = useState('tasks');
-  const [theme, setTheme] = useState('dark');
   const [toast, setToast] = useState(null);
-  const [tabOrder, setTabOrder] = useState(DEFAULT_ORDER);
   const [selBadge, setSelBadge] = useState(null);
   const [friendPicker, setFriendPicker] = useState(false);
   const [withOpen, setWithOpen] = useState(false);
-  const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
 
   const me = users.find((u) => u.name === meName);
+  const settings = me?.settings || {};
+  const theme = THEME_BG[settings.theme] ? settings.theme : 'dark';
+  const accentPref = settings.accent || null;
+  const tabOrder =
+    Array.isArray(settings.tab_order) && settings.tab_order.length === 4 && DEFAULT_ORDER.every((k) => settings.tab_order.includes(k))
+      ? settings.tab_order
+      : DEFAULT_ORDER;
 
-  async function loadAll(who) {
+  // settings belong to the user and live in the database
+  async function saveSettings(patch) {
+    if (!me) return;
+    const merged = { ...(me.settings || {}), ...patch };
+    Object.keys(merged).forEach((k) => merged[k] === null && delete merged[k]);
+    setUsers((p) => p.map((u) => (u.id === me.id ? { ...u, settings: merged } : u)));
+    await supabase.from('users').update({ settings: merged }).eq('id', me.id);
+  }
+
+  async function loadAll(who, resetTab = false) {
     setLoading(true);
     const { data: u } = await supabase.from('users').select('*');
     const list = (u || []).map((x) => ({ ...x, color: tone(x.color) }));
     setUsers(list);
     const myUser = list.find((x) => x.name === who);
     if (myUser) {
+      if (resetTab) {
+        const o = myUser.settings?.tab_order;
+        setTab(Array.isArray(o) && o.length === 4 && DEFAULT_ORDER.every((k) => o.includes(k)) ? o[0] : 'daily');
+      }
       const { data: g } = await supabase
         .from('goals')
         .select('*')
@@ -244,19 +261,6 @@ export default function Home() {
     }
     setLoading(false);
   }
-
-  useEffect(() => {
-    try {
-      const t = localStorage.getItem('wa_theme');
-      if (t && THEME_BG[t]) setTheme(t);
-      setAccentPref(localStorage.getItem('wa_accent') || null);
-      const o = JSON.parse(localStorage.getItem('wa_tab_order') || 'null');
-      if (Array.isArray(o) && o.length === 4 && DEFAULT_ORDER.every((k) => o.includes(k))) {
-        setTabOrder(o);
-        setTab(o[0]);
-      }
-    } catch (e) {}
-  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -297,25 +301,10 @@ export default function Home() {
     if (j < 0 || j >= tabOrder.length) return;
     const next = [...tabOrder];
     [next[i], next[j]] = [next[j], next[i]];
-    setTabOrder(next);
-    try {
-      localStorage.setItem('wa_tab_order', JSON.stringify(next));
-    } catch (e) {}
+    saveSettings({ tab_order: next });
   }
-
-  function chooseTheme(t) {
-    setTheme(t);
-    try {
-      localStorage.setItem('wa_theme', t);
-    } catch (e) {}
-  }
-  function chooseAccent(c) {
-    setAccentPref(c);
-    try {
-      if (c) localStorage.setItem('wa_accent', c);
-      else localStorage.removeItem('wa_accent');
-    } catch (e) {}
-  }
+  const chooseTheme = (t) => saveSettings({ theme: t });
+  const chooseAccent = (c) => saveSettings({ accent: c });
 
   useEffect(() => {
     let saved = null;
@@ -323,7 +312,7 @@ export default function Home() {
       saved = localStorage.getItem('locktober_me');
     } catch (e) {}
     setMeName(saved);
-    loadAll(saved);
+    loadAll(saved, true);
     const onVis = () => {
       if (document.visibilityState === 'visible' && saved) loadAll(saved);
     };
@@ -336,12 +325,11 @@ export default function Home() {
       localStorage.setItem('locktober_me', name);
     } catch (e) {}
     setMeName(name);
-    setTab(tabOrder[0]);
     setCalOffset(0);
     setDayOffset(0);
     setEditing(false);
     setAdding(false);
-    loadAll(name);
+    loadAll(name, true);
   }
   function switchUser() {
     try {
@@ -1042,7 +1030,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <div className={styles.note} style={{ marginTop: 22 }}>Settings are saved on this device.</div>
+          <div className={styles.note} style={{ marginTop: 22 }}>Settings are saved to your profile.</div>
           <div className={styles.actionRow} style={{ marginTop: 22 }}>
             <button className={styles.actionBtn} onClick={switchUser}>Switch user</button>
           </div>
