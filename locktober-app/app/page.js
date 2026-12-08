@@ -409,7 +409,7 @@ export default function Home() {
   async function toggleGymType(date, type) {
     const s = gym.find((x) => x.date === date);
     if (!s) return;
-    const types = s.types.includes(type) ? s.types.filter((t) => t !== type) : [...s.types, type];
+    const types = s.types.includes(type) && s.types.length === 1 ? [] : [type];
     setGym((p) => p.map((x) => (x.date === date ? { ...x, types } : x)));
     await supabase.from('gym_sessions').update({ types }).match({ user_id: me.id, date });
     // keep friends' auto-logged copies in step, unless they changed theirs
