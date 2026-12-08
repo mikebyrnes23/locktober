@@ -24,6 +24,58 @@ const TYPE_ABBR = { Push: 'PSH', Pull: 'PLL', Legs: 'LEG', Arms: 'ARM', Upper: '
 const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['grey', 'Grey']];
 const ACCENTS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
 const THEME_BG = { dark: '#0e1014', light: '#f6f7f9', grey: '#2a2d33' };
+const TIERS = ['Bronze', 'Silver', 'Gold', 'Hall of Fame'];
+const TIER_COLORS = ['#cd7f32', '#aeb4bf', '#e0b43a', '#9a7de0'];
+const BADGE_DEFS = [
+  { id: 'rat', name: 'Gym Rat', desc: 'Total gym sessions', unit: 'sessions', steps: [10, 50, 100, 200] },
+  { id: 'locked', name: 'Locked In', desc: 'Consecutive weeks hitting your gym goal', unit: 'weeks', steps: [2, 4, 8, 16] },
+  { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25] },
+  { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25] },
+  { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100] },
+];
+
+function computeBadges(gym, target) {
+  const weeks = {};
+  gym.forEach((x) => {
+    const d = new Date(x.date + 'T00:00:00');
+    d.setDate(d.getDate() - d.getDay());
+    const k = dateStr(d);
+    (weeks[k] = weeks[k] || []).push(x);
+  });
+  const thisWeek = dateStr(weekStartOf(0));
+  const keys = Object.keys(weeks).sort();
+  let locked = 0;
+  if (keys.length) {
+    let run = 0;
+    const cur = new Date(keys[0] + 'T00:00:00');
+    const end = new Date(thisWeek + 'T00:00:00');
+    while (cur <= end) {
+      const k = dateStr(cur);
+      const n = (weeks[k] || []).length;
+      if (n >= target) {
+        run++;
+        locked = Math.max(locked, run);
+      } else if (k !== thisWeek) run = 0;
+      cur.setDate(cur.getDate() + 7);
+    }
+  }
+  const values = {
+    rat: gym.length,
+    locked,
+    over: keys.filter((k) => weeks[k].length > target).length,
+    split: keys.filter((k) => {
+      const t = new Set(weeks[k].flatMap((x) => x.types || []));
+      return t.has('Push') && t.has('Pull') && t.has('Legs');
+    }).length,
+    legs: gym.filter((x) => (x.types || []).includes('Legs')).length,
+  };
+  return BADGE_DEFS.map((b) => {
+    const value = values[b.id];
+    const tier = b.steps.filter((t) => value >= t).length;
+    return { ...b, value, tier, next: tier < 4 ? b.steps[tier] : null };
+  });
+}
+
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
@@ -101,6 +153,7 @@ export default function Home() {
   const [adding, setAdding] = useState(false);
   const [calView, setCalView] = useState('tasks');
   const [theme, setTheme] = useState('dark');
+  const [toast, setToast] = useState(null);
   const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
@@ -132,7 +185,7 @@ export default function Home() {
       const start = dateStr(daysAgo(HISTORY_DAYS));
       const [c, gs] = await Promise.all([
         fetchTable('checkins', myUser.id, start, todayStr()),
-        fetchTable('gym_sessions', myUser.id, start, todayStr()),
+        fetchTable('gym_sessions', myUser.id, '2000-01-01', todayStr()),
       ]);
       setCheckins(c);
       setGym(gs);
@@ -159,6 +212,27 @@ export default function Home() {
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', accent);
   }, [accent]);
+
+  const badges = computeBadges(gym, me?.gym_target || 4);
+  const badgeKey = badges.map((b) => b.tier).join(',');
+  useEffect(() => {
+    if (loading || !me) return;
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem('wa_badges_' + me.id) || 'null');
+    } catch (e) {}
+    const now = Object.fromEntries(badges.map((b) => [b.id, b.tier]));
+    if (stored) {
+      const up = badges.find((b) => b.tier > (stored[b.id] || 0));
+      if (up) {
+        setToast(`${up.name}: ${TIERS[up.tier - 1]} unlocked`);
+        setTimeout(() => setToast(null), 4500);
+      }
+    }
+    try {
+      localStorage.setItem('wa_badges_' + me.id, JSON.stringify(now));
+    } catch (e) {}
+  }, [badgeKey, loading, me?.id]);
 
   function chooseTheme(t) {
     setTheme(t);
@@ -616,6 +690,31 @@ export default function Home() {
               <span className={styles.subScore}>{s.types && s.types.length ? s.types.join(' · ') : '—'}</span>
             </div>
           ))}
+          <div className={styles.note} style={{ marginTop: 26 }}>Badges</div>
+          {badges.map((b) => {
+            const col = b.tier ? TIER_COLORS[b.tier - 1] : 'var(--line)';
+            const pct = b.next ? Math.round((b.value / b.next) * 100) : 100;
+            return (
+              <div key={b.id} className={styles.friendCard} style={{ opacity: b.tier ? 1 : 0.7 }}>
+                <div className={styles.taskTop}>
+                  <span className={styles.goalName}>{b.name}</span>
+                  <span className={styles.subScore} style={b.tier ? { color: col, fontWeight: 700 } : undefined}>
+                    {b.tier ? TIERS[b.tier - 1] : 'Locked'}
+                  </span>
+                </div>
+                <div className={styles.subline} style={{ margin: '0 0 8px', fontSize: 12 }}>{b.desc}</div>
+                <div className={styles.pips}>
+                  {TIERS.map((t, i) => (
+                    <span key={t} className={styles.pip} style={i < b.tier ? { background: TIER_COLORS[i], borderColor: TIER_COLORS[i] } : undefined} />
+                  ))}
+                </div>
+                <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${pct}%`, background: b.tier ? col : 'var(--sub)' }} /></div>
+                <div className={styles.subScore} style={{ fontSize: 12, marginTop: 6 }}>
+                  {b.next ? `${b.value}/${b.next} to ${TIERS[b.tier]}` : `${b.value} · maxed out`}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -728,6 +827,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      {toast && <div className={styles.toast}>{toast}</div>}
 
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
