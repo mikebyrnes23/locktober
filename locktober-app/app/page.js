@@ -27,11 +27,11 @@ const THEME_BG = { dark: '#0e1014', light: '#f6f7f9', grey: '#2a2d33' };
 const TIERS = ['Bronze', 'Silver', 'Gold', 'Hall of Fame'];
 const TIER_COLORS = ['#cd7f32', '#aeb4bf', '#e0b43a', '#9a7de0'];
 const BADGE_DEFS = [
-  { id: 'rat', name: 'Gym Rat', desc: 'Total gym sessions', unit: 'sessions', steps: [10, 50, 100, 200] },
-  { id: 'locked', name: 'Locked In', desc: 'Consecutive weeks hitting your gym goal', unit: 'weeks', steps: [2, 4, 8, 16] },
-  { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25] },
-  { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25] },
-  { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100] },
+  { id: 'rat', name: 'Gym Rat', desc: 'Total gym sessions', unit: 'sessions', steps: [10, 50, 100, 200], how: 'Log gym sessions. Every session counts.' },
+  { id: 'locked', name: 'Locked In', desc: 'Consecutive weeks hitting your gym goal', unit: 'weeks', steps: [2, 4, 8, 16], how: 'Hit your weekly gym goal (Sunday to Saturday) in a row. Missing a week resets the run.' },
+  { id: 'over', name: 'Overachiever', desc: 'Weeks you beat your gym goal', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log more sessions than your weekly gym goal in a single week.' },
+  { id: 'split', name: 'Full Split', desc: 'Weeks with Push, Pull and Legs logged', unit: 'weeks', steps: [1, 5, 10, 25], how: 'Log a Push, a Pull and a Legs session in the same week.' },
+  { id: 'legs', name: 'Leg Day', desc: 'Sessions that include Legs', unit: 'sessions', steps: [5, 25, 50, 100], how: 'Log a session with Legs selected.' },
 ];
 
 function computeBadges(gym, target) {
@@ -123,6 +123,43 @@ async function fetchTable(table, userId, startStr, endStr) {
   return all;
 }
 
+const GLYPHS = {
+  rat: <path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" />,
+  locked: (
+    <g>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" />
+    </g>
+  ),
+  over: <path d="M12 3l2.8 6 6.2.7-4.7 4.3 1.4 6.5L12 17.2 6.3 20.5l1.4-6.5L3 9.7 9.2 9z" />,
+  split: <path d="M5 19v-6M10 19V8M15 19v-9M20 19V5" />,
+  legs: <path d="M6 11l6-6 6 6M6 19l6-6 6 6" />,
+};
+
+function BadgeIcon({ id, tier, size = 96 }) {
+  const locked = tier === 0;
+  const col = locked ? '#1b1e24' : TIER_COLORS[tier - 1];
+  return (
+    <svg width={size} height={size * 1.1} viewBox="0 0 100 110" aria-hidden="true">
+      <path
+        d="M50 4L92 18V54C92 80 72 98 50 108C28 98 8 80 8 54V18Z"
+        fill={col}
+        stroke={locked ? '#2f343d' : 'rgba(255,255,255,0.45)'}
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M50 4L92 18V54C92 80 72 98 50 108C28 98 8 80 8 54V18Z"
+        transform="translate(50 56) scale(0.76) translate(-50 -56)"
+        fill={locked ? '#0a0b0e' : 'rgba(0,0,0,0.28)'}
+      />
+      <svg x="30" y="32" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={locked ? '#2f343d' : '#fff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {GLYPHS[id]}
+      </svg>
+    </svg>
+  );
+}
+
 function Chevron({ dir }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
@@ -154,6 +191,7 @@ export default function Home() {
   const [calView, setCalView] = useState('tasks');
   const [theme, setTheme] = useState('dark');
   const [toast, setToast] = useState(null);
+  const [selBadge, setSelBadge] = useState(null);
   const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
@@ -526,6 +564,16 @@ export default function Home() {
         <div className={styles.wordmark}>WinterArc</div>
         <div className={styles.headerRight}>
           <button
+            className={`${styles.gearBtn} ${tab === 'badges' ? styles.gearOn : ''}`}
+            onClick={() => setTab('badges')}
+            aria-label="Badges"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" />
+              <path d="M9 12l2.2 2.2L15.5 10" strokeLinecap="square" />
+            </svg>
+          </button>
+          <button
             className={`${styles.gearBtn} ${tab === 'settings' ? styles.gearOn : ''}`}
             onClick={() => setTab('settings')}
             aria-label="Settings"
@@ -690,31 +738,6 @@ export default function Home() {
               <span className={styles.subScore}>{s.types && s.types.length ? s.types.join(' · ') : '—'}</span>
             </div>
           ))}
-          <div className={styles.note} style={{ marginTop: 26 }}>Badges</div>
-          {badges.map((b) => {
-            const col = b.tier ? TIER_COLORS[b.tier - 1] : 'var(--line)';
-            const pct = b.next ? Math.round((b.value / b.next) * 100) : 100;
-            return (
-              <div key={b.id} className={styles.friendCard} style={{ opacity: b.tier ? 1 : 0.7 }}>
-                <div className={styles.taskTop}>
-                  <span className={styles.goalName}>{b.name}</span>
-                  <span className={styles.subScore} style={b.tier ? { color: col, fontWeight: 700 } : undefined}>
-                    {b.tier ? TIERS[b.tier - 1] : 'Locked'}
-                  </span>
-                </div>
-                <div className={styles.subline} style={{ margin: '0 0 8px', fontSize: 12 }}>{b.desc}</div>
-                <div className={styles.pips}>
-                  {TIERS.map((t, i) => (
-                    <span key={t} className={styles.pip} style={i < b.tier ? { background: TIER_COLORS[i], borderColor: TIER_COLORS[i] } : undefined} />
-                  ))}
-                </div>
-                <div className={styles.barTrack}><div className={styles.barFill} style={{ width: `${pct}%`, background: b.tier ? col : 'var(--sub)' }} /></div>
-                <div className={styles.subScore} style={{ fontSize: 12, marginTop: 6 }}>
-                  {b.next ? `${b.value}/${b.next} to ${TIERS[b.tier]}` : `${b.value} · maxed out`}
-                </div>
-              </div>
-            );
-          })}
         </div>
       )}
 
@@ -789,6 +812,57 @@ export default function Home() {
         </div>
       )}
 
+      {tab === 'badges' && (
+        <div>
+          <div className={styles.pageTitle}>Badges</div>
+          <div className={styles.subline}>Tap a badge to see how to earn it</div>
+          <div className={styles.badgeGrid}>
+            {badges.map((b) => (
+              <button key={b.id} className={styles.badgeTile} onClick={() => setSelBadge(b.id)}>
+                <BadgeIcon id={b.id} tier={b.tier} size={92} />
+                <span className={styles.badgeName} style={b.tier === 0 ? { color: 'var(--sub)' } : undefined}>{b.name}</span>
+                <span className={styles.subScore} style={b.tier ? { color: TIER_COLORS[b.tier - 1], fontWeight: 700, fontSize: 12 } : { fontSize: 12 }}>
+                  {b.tier ? TIERS[b.tier - 1] : 'Locked'}
+                </span>
+                <span className={styles.subScore} style={{ fontSize: 12 }}>
+                  {b.next ? `${b.value}/${b.next}` : `${b.value}`}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {selBadge && (() => {
+        const b = badges.find((x) => x.id === selBadge);
+        if (!b) return null;
+        return (
+          <div className={styles.sheetBack} onClick={() => setSelBadge(null)}>
+            <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
+              <div style={{ textAlign: 'center' }}>
+                <BadgeIcon id={b.id} tier={b.tier} size={110} />
+                <div className={styles.pageTitle} style={{ margin: '6px 0 2px', fontSize: 26 }}>{b.name}</div>
+                <div className={styles.subScore}>
+                  {b.tier ? TIERS[b.tier - 1] : 'Locked'} · {b.next ? `${b.value}/${b.next} to ${TIERS[b.tier]}` : `${b.value} · maxed out`}
+                </div>
+              </div>
+              <div className={styles.note} style={{ color: 'var(--ink)' }}>{b.how}</div>
+              <div style={{ marginTop: 14 }}>
+                {TIERS.map((t, i) => (
+                  <div key={t} className={styles.recentRow}>
+                    <span style={{ color: i < b.tier ? TIER_COLORS[i] : 'var(--sub)', fontWeight: i < b.tier ? 700 : 500 }}>
+                      {i < b.tier ? '✓ ' : ''}{t}
+                    </span>
+                    <span className={styles.subScore}>{b.steps[i]} {b.unit}</span>
+                  </div>
+                ))}
+              </div>
+              <button className={styles.actionBtn} style={{ width: '100%', marginTop: 16 }} onClick={() => setSelBadge(null)}>Close</button>
+            </div>
+          </div>
+        );
+      })()}
+
       {tab === 'settings' && (
         <div>
           <div className={styles.pageTitle}>Settings</div>
@@ -833,7 +907,7 @@ export default function Home() {
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
           {tabs.map(([key, label]) => (
-            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); }}>
+            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); }}>
               {label}
             </button>
           ))}
