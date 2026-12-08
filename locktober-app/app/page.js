@@ -78,6 +78,8 @@ function computeBadges(gym, target) {
   });
 }
 
+const TAB_LABELS = { daily: 'Daily', weekly: 'Weekly', gym: 'Gym', calendar: 'Calendar' };
+const DEFAULT_ORDER = ['daily', 'weekly', 'gym', 'calendar'];
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function dateStr(d) {
@@ -200,6 +202,7 @@ export default function Home() {
   const [calView, setCalView] = useState('tasks');
   const [theme, setTheme] = useState('dark');
   const [toast, setToast] = useState(null);
+  const [tabOrder, setTabOrder] = useState(DEFAULT_ORDER);
   const [selBadge, setSelBadge] = useState(null);
   const [friendPicker, setFriendPicker] = useState(false);
   const [withOpen, setWithOpen] = useState(false);
@@ -247,6 +250,11 @@ export default function Home() {
       const t = localStorage.getItem('wa_theme');
       if (t && THEME_BG[t]) setTheme(t);
       setAccentPref(localStorage.getItem('wa_accent') || null);
+      const o = JSON.parse(localStorage.getItem('wa_tab_order') || 'null');
+      if (Array.isArray(o) && o.length === 4 && DEFAULT_ORDER.every((k) => o.includes(k))) {
+        setTabOrder(o);
+        setTab(o[0]);
+      }
     } catch (e) {}
   }, []);
 
@@ -283,6 +291,18 @@ export default function Home() {
     } catch (e) {}
   }, [badgeKey, loading, me?.id]);
 
+  function moveTab(key, dir) {
+    const i = tabOrder.indexOf(key);
+    const j = i + dir;
+    if (j < 0 || j >= tabOrder.length) return;
+    const next = [...tabOrder];
+    [next[i], next[j]] = [next[j], next[i]];
+    setTabOrder(next);
+    try {
+      localStorage.setItem('wa_tab_order', JSON.stringify(next));
+    } catch (e) {}
+  }
+
   function chooseTheme(t) {
     setTheme(t);
     try {
@@ -316,7 +336,7 @@ export default function Home() {
       localStorage.setItem('locktober_me', name);
     } catch (e) {}
     setMeName(name);
-    setTab('daily');
+    setTab(tabOrder[0]);
     setCalOffset(0);
     setDayOffset(0);
     setEditing(false);
@@ -538,12 +558,7 @@ export default function Home() {
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
 
-  const tabs = [
-    ['daily', 'Daily'],
-    ['weekly', 'Weekly'],
-    ['gym', 'Gym'],
-    ['calendar', 'Calendar'],
-  ];
+  const tabs = tabOrder.map((k) => [k, TAB_LABELS[k]]);
 
   const dayPicker = (
     <div className={styles.dayPick}>
@@ -1015,6 +1030,18 @@ export default function Home() {
           {accentPref && (
             <button className={styles.linkBtn} onClick={() => chooseAccent(null)}>Reset to my default color</button>
           )}
+          <div className={styles.note} style={{ marginTop: 22 }}>Page order</div>
+          <div style={{ marginTop: 8 }}>
+            {tabOrder.map((k, i) => (
+              <div key={k} className={styles.orderRow}>
+                <span style={{ fontWeight: 600 }}>{TAB_LABELS[k]}</span>
+                <div className={styles.stepper}>
+                  <button className={styles.stepBtn} disabled={i === 0} onClick={() => moveTab(k, -1)} aria-label={`Move ${TAB_LABELS[k]} up`}>↑</button>
+                  <button className={styles.stepBtn} disabled={i === tabOrder.length - 1} onClick={() => moveTab(k, 1)} aria-label={`Move ${TAB_LABELS[k]} down`}>↓</button>
+                </div>
+              </div>
+            ))}
+          </div>
           <div className={styles.note} style={{ marginTop: 22 }}>Settings are saved on this device.</div>
           <div className={styles.actionRow} style={{ marginTop: 22 }}>
             <button className={styles.actionBtn} onClick={switchUser}>Switch user</button>

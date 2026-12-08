@@ -512,3 +512,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .sheetBottom { align-items: flex-end; }
   .sheetBottom .sheet { max-width: 560px; border: 2px solid var(--ink); border-bottom: 0; }
 }
+
+.orderRow { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 8px 2px; border-bottom: 1px solid var(--line); }
+.stepBtn:disabled { opacity: 0.3; cursor: default; }
+.orderRow .stepBtn { width: 40px; height: 36px; font-size: 18px; }
