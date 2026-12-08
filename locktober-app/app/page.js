@@ -142,7 +142,12 @@ const GLYPHS = {
       <path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 14c3 0 5 2 5 5" />
     </g>
   ),
-  legs: <path d="M6 11l6-6 6 6M6 19l6-6 6 6" />,
+  legs: (
+    <g>
+      <circle cx="10" cy="4.2" r="1.8" />
+      <path d="M10 7L8 12.5L14.5 13.5L13.5 19.5H17M3.5 7.5H16.5M3.5 5.5v4M16.5 5.5v4" />
+    </g>
+  ),
 };
 
 function BadgeIcon({ id, tier, size = 96 }) {
