@@ -740,8 +740,23 @@ export default function Home() {
               <span className={styles.checkBox} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
                 {todaysGym && <Check />}
               </span>
-              <span className={styles.goalMain}><span className={styles.goalName}>Went to the gym</span></span>
+              <span className={styles.goalMain}>
+                <span className={styles.goalName}>Went to the gym</span>
+                {todaysGym && (todaysGym.with_ids || []).length > 0 && (
+                  <span className={styles.streak}>
+                    with {(todaysGym.with_ids || []).map((id) => users.find((u) => u.id === id)?.name).filter(Boolean).join(', ')}
+                  </span>
+                )}
+              </span>
             </button>
+            {todaysGym && users.length > 1 && (
+              <button className={styles.peopleBtn} onClick={() => { setWithOpen(true); setFriendPicker(false); }} aria-label="Went with">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 14c3 0 5 2 5 5" />
+                </svg>
+                {(todaysGym.with_ids || []).length > 0 && <span className={styles.peopleCount}>{(todaysGym.with_ids || []).length}</span>}
+              </button>
+            )}
           </div>
           {todaysGym && (
             <div className={styles.typeBox}>
@@ -756,55 +771,51 @@ export default function Home() {
               ))}
             </div>
           )}
-          {todaysGym && users.length > 1 && (() => {
+          {withOpen && todaysGym && users.length > 1 && (() => {
             const others = users.filter((u) => u.id !== me.id);
             const lifted = new Set(gym.flatMap((x) => x.with_ids || []));
             const mine = todaysGym.with_ids || [];
             const quick = others.filter((u) => lifted.has(u.id) || mine.includes(u.id));
             const rest = others.filter((u) => !quick.some((q) => q.id === u.id));
             return (
-              <div>
-                <button className={styles.dropRow} onClick={() => { setWithOpen(!withOpen); setFriendPicker(false); }}>
-                  <span>Went with</span>
-                  <span className={styles.dropVal}>
-                    {mine.map((id) => users.find((u) => u.id === id)?.name).filter(Boolean).join(', ') || 'Nobody'}
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" style={{ transform: withOpen ? 'rotate(180deg)' : 'none' }} aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-                  </span>
-                </button>
-                {withOpen && (<>
-                <div className={styles.withRow} style={{ marginTop: 8 }}>
-                  {quick.map((u) => (
-                    <button
-                      key={u.id}
-                      className={`${styles.typeBtn} ${mine.includes(u.id) ? styles.typeBtnOn : ''}`}
-                      onClick={() => toggleGymWith(editDate, u.id)}
-                    >
-                      {u.name}
-                    </button>
-                  ))}
-                  {rest.length > 0 && (
-                    <button className={styles.typeBtn} onClick={() => setFriendPicker(!friendPicker)} aria-label="Add a friend">
-                      {friendPicker ? '✕' : '+'}
-                    </button>
-                  )}
-                </div>
-                {friendPicker && rest.length > 0 && (
-                  <div className={styles.withRow} style={{ marginTop: 8 }}>
-                    {rest.map((u) => (
+              <div className={styles.sheetBack} onClick={() => setWithOpen(false)}>
+                <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
+                  <div className={styles.pageTitle} style={{ margin: '0 0 4px', fontSize: 24 }}>Went with</div>
+                  <div className={styles.subline} style={{ marginBottom: 14 }}>They get this session on their log too</div>
+                  <div className={styles.withRow}>
+                    {quick.map((u) => (
                       <button
                         key={u.id}
-                        className={styles.typeBtn}
-                        onClick={() => {
-                          toggleGymWith(editDate, u.id);
-                          setFriendPicker(false);
-                        }}
+                        className={`${styles.typeBtn} ${mine.includes(u.id) ? styles.typeBtnOn : ''}`}
+                        onClick={() => toggleGymWith(editDate, u.id)}
                       >
                         {u.name}
                       </button>
                     ))}
+                    {rest.length > 0 && (
+                      <button className={styles.typeBtn} onClick={() => setFriendPicker(!friendPicker)} aria-label="Add a friend">
+                        {friendPicker ? '✕' : '+'}
+                      </button>
+                    )}
                   </div>
-                )}
-                </>)}
+                  {friendPicker && rest.length > 0 && (
+                    <div className={styles.withRow} style={{ marginTop: 8 }}>
+                      {rest.map((u) => (
+                        <button
+                          key={u.id}
+                          className={styles.typeBtn}
+                          onClick={() => {
+                            toggleGymWith(editDate, u.id);
+                            setFriendPicker(false);
+                          }}
+                        >
+                          {u.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button className={styles.actionBtn} style={{ width: '100%', marginTop: 16 }} onClick={() => setWithOpen(false)}>Done</button>
+                </div>
               </div>
             );
           })()}
