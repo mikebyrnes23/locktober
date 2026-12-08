@@ -497,3 +497,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .withRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .withRow .typeBtn { padding: 10px 14px; }
+
+.dropRow { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 13px 14px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font-size: 15px; font-weight: 600; }
+.dropVal { display: inline-flex; align-items: center; gap: 8px; color: var(--sub); font-weight: 500; font-size: 14px; }

@@ -142,12 +142,7 @@ const GLYPHS = {
       <path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 14c3 0 5 2 5 5" />
     </g>
   ),
-  legs: (
-    <g>
-      <circle cx="10" cy="4.2" r="1.8" />
-      <path d="M10 7L8 12.5L14.5 13.5L13.5 19.5H17M3.5 7.5H16.5M3.5 5.5v4M16.5 5.5v4" />
-    </g>
-  ),
+  legs: <path d="M6 11l6-6 6 6M6 19l6-6 6 6" />,
 };
 
 function BadgeIcon({ id, tier, size = 96 }) {
@@ -207,6 +202,7 @@ export default function Home() {
   const [toast, setToast] = useState(null);
   const [selBadge, setSelBadge] = useState(null);
   const [friendPicker, setFriendPicker] = useState(false);
+  const [withOpen, setWithOpen] = useState(false);
   const [accentPref, setAccentPref] = useState(null);
   const [newName, setNewName] = useState('');
   const [newTarget, setNewTarget] = useState(2);
@@ -768,8 +764,15 @@ export default function Home() {
             const rest = others.filter((u) => !quick.some((q) => q.id === u.id));
             return (
               <div>
-                <div className={styles.note} style={{ marginTop: 14, marginBottom: 8 }}>Went with</div>
-                <div className={styles.withRow}>
+                <button className={styles.dropRow} onClick={() => { setWithOpen(!withOpen); setFriendPicker(false); }}>
+                  <span>Went with</span>
+                  <span className={styles.dropVal}>
+                    {mine.map((id) => users.find((u) => u.id === id)?.name).filter(Boolean).join(', ') || 'Nobody'}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" style={{ transform: withOpen ? 'rotate(180deg)' : 'none' }} aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+                  </span>
+                </button>
+                {withOpen && (<>
+                <div className={styles.withRow} style={{ marginTop: 8 }}>
                   {quick.map((u) => (
                     <button
                       key={u.id}
@@ -801,6 +804,7 @@ export default function Home() {
                     ))}
                   </div>
                 )}
+                </>)}
               </div>
             );
           })()}
@@ -1012,7 +1016,7 @@ export default function Home() {
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
           {tabs.map(([key, label]) => (
-            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); setFriendPicker(false); }}>
+            <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); setFriendPicker(false); setWithOpen(false); }}>
               {label}
             </button>
           ))}
