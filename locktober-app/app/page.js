@@ -735,8 +735,8 @@ export default function Home() {
           <div className={styles.pageTitle}>Gym</div>
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
-          <div className={styles.goalRow}>
-            <button className={styles.goalBtn} onClick={() => toggleGym(editDate)}>
+          <div className={styles.gymBox}>
+            <button className={styles.gymMain} onClick={() => toggleGym(editDate)}>
               <span className={styles.checkBox} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
                 {todaysGym && <Check />}
               </span>
@@ -778,7 +778,7 @@ export default function Home() {
             const quick = others.filter((u) => lifted.has(u.id) || mine.includes(u.id));
             const rest = others.filter((u) => !quick.some((q) => q.id === u.id));
             return (
-              <div className={styles.sheetBack} onClick={() => setWithOpen(false)}>
+              <div className={`${styles.sheetBack} ${styles.sheetBottom}`} onClick={() => setWithOpen(false)}>
                 <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
                   <div className={styles.pageTitle} style={{ margin: '0 0 4px', fontSize: 24 }}>Went with</div>
                   <div className={styles.subline} style={{ marginBottom: 14 }}>They get this session on their log too</div>
