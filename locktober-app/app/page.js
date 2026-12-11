@@ -473,6 +473,23 @@ export default function Home() {
     setArchived((p) => [...p, g]);
     await supabase.from('goals').update({ archived: true }).eq('id', id);
   }
+  async function moveTask(id, dir) {
+    const g = goals.find((x) => x.id === id);
+    if (!g) return;
+    const list = goals.filter((x) => x.kind === g.kind);
+    const i = list.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    const updated = next.map((x, idx) => ({ ...x, sort_order: idx + 1 }));
+    setGoals((p) => [...p.filter((x) => x.kind !== g.kind), ...updated]);
+    await Promise.all(
+      updated
+        .filter((x) => list.find((o) => o.id === x.id).sort_order !== x.sort_order)
+        .map((x) => supabase.from('goals').update({ sort_order: x.sort_order }).eq('id', x.id))
+    );
+  }
   async function setTaskTarget(id, n) {
     if (n < 1 || n > 7) return;
     setGoals((p) => p.map((g) => (g.id === id ? { ...g, target_days: n } : g)));
@@ -544,7 +561,8 @@ export default function Home() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const startDow = viewDate.getDay();
   const monthLabel = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const taskColor = (g) => TASK_COLORS[goals.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
+  const byCreated = [...goals].sort((a, b) => ((a.created_at || '') < (b.created_at || '') ? -1 : 1));
+  const taskColor = (g) => TASK_COLORS[byCreated.findIndex((x) => x.id === g.id) % TASK_COLORS.length];
 
   const tabs = tabOrder.map((k) => [k, TAB_LABELS[k]]);
 
@@ -582,6 +600,13 @@ export default function Home() {
       )}
       <button className={styles.smallBtn} onClick={() => addTask(kind)}>Add</button>
     </div>
+  );
+
+  const moveBtns = (g, idx, len) => (
+    <span className={styles.moveCol}>
+      <button className={styles.moveBtn} disabled={idx === 0} onClick={() => moveTask(g.id, -1)} aria-label={`Move ${g.name} up`}>↑</button>
+      <button className={styles.moveBtn} disabled={idx === len - 1} onClick={() => moveTask(g.id, 1)} aria-label={`Move ${g.name} down`}>↓</button>
+    </span>
   );
 
   const editToggle = (kind) => {
@@ -656,7 +681,7 @@ export default function Home() {
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
           {daily.length === 0 && <div className={styles.note}>No daily tasks yet. Add one below.</div>}
-          {daily.map((g) => {
+          {daily.map((g, idx) => {
             const done = doneSet(g.id).has(editDate);
             const s = dailyStreak(g.id);
             return (
@@ -670,6 +695,7 @@ export default function Home() {
                     <span className={styles.streak}>{s >= HISTORY_DAYS ? `${HISTORY_DAYS}+` : s} day streak</span>
                   </span>
                 </button>
+                {editing && moveBtns(g, idx, daily.length)}
                 {editing && (
                   <button className={styles.removeBtn} onClick={() => archiveTask(g.id)} aria-label={`Remove ${g.name}`}>✕</button>
                 )}
@@ -686,7 +712,7 @@ export default function Home() {
           <div className={styles.pageTitle}>This week</div>
           <div className={styles.subline}>Resets Sunday</div>
           {weekly.length === 0 && <div className={styles.note}>No weekly tasks yet. Add one below.</div>}
-          {weekly.map((g) => {
+          {weekly.map((g, idx) => {
             const days = doneSet(g.id);
             const hits = gymWeek.filter((d) => days.has(d)).length;
             const pct = Math.min(100, Math.round((hits / g.target_days) * 100));
@@ -696,6 +722,7 @@ export default function Home() {
                 <div className={styles.taskTop}>
                   <span className={styles.goalName}>{g.name}</span>
                   <span className={styles.subScore}>{hits}/{g.target_days} · {pct}%</span>
+                  {editing && moveBtns(g, idx, weekly.length)}
                   {editing && (
                     <button className={styles.removeBtn} onClick={() => archiveTask(g.id)} aria-label={`Remove ${g.name}`}>✕</button>
                   )}

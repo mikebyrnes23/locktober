@@ -516,3 +516,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .orderRow { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 8px 2px; border-bottom: 1px solid var(--line); }
 .stepBtn:disabled { opacity: 0.3; cursor: default; }
 .orderRow .stepBtn { width: 40px; height: 36px; font-size: 18px; }
+
+.moveCol { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.moveBtn { flex: 1; width: 40px; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font-size: 16px; padding: 0; }
+.moveBtn:disabled { opacity: 0.3; cursor: default; }
+.taskTop .moveCol { flex-direction: row; }
+.taskTop .moveBtn { width: 30px; height: 30px; }
