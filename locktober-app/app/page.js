@@ -178,11 +178,25 @@ function Chevron({ dir }) {
     </svg>
   );
 }
-function Check({ size = 18 }) {
+function Check({ size = 18, draw = false }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
+    <svg className={draw ? styles.drawIn : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7" />
     </svg>
+  );
+}
+
+function Segmented({ options, value, onChange, style }) {
+  const idx = Math.max(0, options.findIndex(([k]) => k === value));
+  return (
+    <div className={styles.seg} style={style}>
+      <span className={styles.segPill} style={{ width: `${100 / options.length}%`, transform: `translateX(${idx * 100}%)` }} />
+      {options.map(([k, l]) => (
+        <button key={String(k)} className={`${styles.segBtn} ${k === value ? styles.segBtnOn : ''}`} onClick={() => onChange(k)}>
+          {l}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -201,6 +215,7 @@ export default function Home() {
   const [adding, setAdding] = useState(false);
   const [calView, setCalView] = useState('tasks');
   const [toast, setToast] = useState(null);
+  const [pop, setPop] = useState(null);
   const [selBadge, setSelBadge] = useState(null);
   const [friendPicker, setFriendPicker] = useState(false);
   const [withOpen, setWithOpen] = useState(false);
@@ -365,7 +380,13 @@ export default function Home() {
     return n;
   }
 
+  function bump(key) {
+    setPop(key);
+    setTimeout(() => setPop((p) => (p === key ? null : p)), 500);
+  }
+
   async function toggleCheckin(goalId, date) {
+    bump(`${goalId}|${date}`);
     if (!me) return;
     const existing = checkins.find((c) => c.goal_id === goalId && c.date === date);
     if (existing) {
@@ -404,6 +425,7 @@ export default function Home() {
   }
 
   async function toggleGym(date) {
+    bump(`gym|${date}`);
     const existing = gym.find((s) => s.date === date);
     if (existing) {
       setGym((p) => p.filter((s) => s !== existing));
@@ -566,19 +588,7 @@ export default function Home() {
 
   const tabs = tabOrder.map((k) => [k, TAB_LABELS[k]]);
 
-  const dayPicker = (
-    <div className={styles.dayPick}>
-      {[['Yesterday', 1], ['Today', 0]].map(([label, offset]) => (
-        <button
-          key={offset}
-          className={`${styles.dayBtn} ${dayOffset === offset ? styles.dayBtnActive : ''}`}
-          onClick={() => setDayOffset(offset)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+  const dayPicker = <Segmented options={[[1, 'Yesterday'], [0, 'Today']]} value={dayOffset} onChange={setDayOffset} />;
   const dateLine = daysAgo(dayOffset).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
   const addRow = (kind) => (
@@ -687,8 +697,8 @@ export default function Home() {
             return (
               <div key={g.id} className={styles.goalRow}>
                 <button className={styles.goalBtn} onClick={() => toggleCheckin(g.id, editDate)}>
-                  <span className={styles.checkBox} style={done ? { background: accent, borderColor: accent } : undefined}>
-                    {done && <Check />}
+                  <span className={`${styles.checkBox} ${pop === `${g.id}|${editDate}` ? styles.squash : ''}`} style={done ? { background: accent, borderColor: accent } : undefined}>
+                    {done && <Check draw={pop === `${g.id}|${editDate}`} />}
                   </span>
                   <span className={styles.goalMain}>
                     <span className={styles.goalName}>{g.name}</span>
@@ -767,8 +777,8 @@ export default function Home() {
           {dayPicker}
           <div className={styles.gymBox}>
             <button className={styles.gymMain} onClick={() => toggleGym(editDate)}>
-              <span className={styles.checkBox} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
-                {todaysGym && <Check />}
+              <span className={`${styles.checkBox} ${pop === `gym|${editDate}` ? styles.squash : ''}`} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
+                {todaysGym && <Check draw={pop === `gym|${editDate}`} />}
               </span>
               <span className={styles.goalMain}>
                 <span className={styles.goalName}>Went to the gym</span>
@@ -1017,17 +1027,7 @@ export default function Home() {
         <div>
           <div className={styles.pageTitle}>Settings</div>
           <div className={styles.note} style={{ marginTop: 0 }}>Theme</div>
-          <div className={styles.dayPick} style={{ marginTop: 8 }}>
-            {THEMES.map(([key, label]) => (
-              <button
-                key={key}
-                className={`${styles.dayBtn} ${theme === key ? styles.dayBtnActive : ''}`}
-                onClick={() => chooseTheme(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented options={THEMES} value={theme} onChange={chooseTheme} style={{ marginTop: 8 }} />
           <div className={styles.note} style={{ marginTop: 22 }}>Primary color</div>
           <div className={styles.swatchRow}>
             {ACCENTS.map((c) => (
@@ -1068,6 +1068,14 @@ export default function Home() {
 
       <nav className={styles.tabbar}>
         <div className={styles.tabbarInner}>
+          <span
+            className={styles.tabInd}
+            style={{
+              width: `${100 / tabs.length}%`,
+              transform: `translateX(${Math.max(0, tabs.findIndex(([k]) => k === tab)) * 100}%)`,
+              opacity: tabs.some(([k]) => k === tab) ? 1 : 0,
+            }}
+          />
           {tabs.map(([key, label]) => (
             <button key={key} className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`} onClick={() => { setTab(key); setAdding(false); setEditing(false); setSelBadge(null); setFriendPicker(false); setWithOpen(false); }}>
               {label}

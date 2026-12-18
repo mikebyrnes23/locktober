@@ -343,6 +343,7 @@
   z-index: 10;
 }
 .tabbarInner {
+  position: relative;
   max-width: 560px;
   margin: 0 auto;
   display: flex;
@@ -350,6 +351,7 @@
   padding-bottom: 14px;
 }
 .tab {
+  flex: 1;
   border: 0;
   background: none;
   font-size: 14px;
@@ -361,7 +363,6 @@
 .tabActive {
   color: var(--ink);
   font-weight: 700;
-  border-bottom-color: var(--accent);
 }
 
 /* day picker (Today / Yesterday / two days ago) */
@@ -522,3 +523,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .moveBtn:disabled { opacity: 0.3; cursor: default; }
 .taskTop .moveCol { flex-direction: row; }
 .taskTop .moveBtn { width: 30px; height: 30px; }
+
+/* motion */
+.tabInd { position: absolute; left: 0; bottom: 14px; height: 3px; background: var(--accent); transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s; pointer-events: none; }
+.seg { position: relative; display: flex; border: 2px solid var(--ink); background: var(--panel); margin-bottom: 16px; }
+.segPill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+.segBtn { position: relative; z-index: 1; flex: 1; border: 0; background: transparent; color: var(--ink); padding: 10px 0; font-size: 14px; font-weight: 500; transition: color 0.2s; }
+.segBtnOn { color: var(--bg); font-weight: 700; }
+.checkBox { transition: background 0.15s, border-color 0.15s; }
+.squash { animation: squash 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes squash { 0% { transform: scale(1); } 30% { transform: scale(1.18, 0.78); } 60% { transform: scale(0.88, 1.15); } 100% { transform: scale(1); } }
+.drawIn path { stroke-dasharray: 26; stroke-dashoffset: 26; animation: drawCheck 0.26s 0.1s ease-out forwards; }
+@keyframes drawCheck { to { stroke-dashoffset: 0; } }
+@media (min-width: 900px) { .tabInd { bottom: -2px; } }
+@media (prefers-reduced-motion: reduce) {
+  .squash, .drawIn path { animation: none; }
+  .drawIn path { stroke-dashoffset: 0; }
+  .tabInd, .segPill, .segBtn { transition: none; }
+}
