@@ -613,14 +613,14 @@ export default function Home() {
 
   const dayPicker = <Segmented options={[[1, 'Yesterday'], [0, 'Today']]} value={dayOffset} onChange={setDayOffset} />;
   const flagged = flags.includes(editDate);
+  const flagButton = (
+    <button className={`${styles.flagBtn} ${flagged ? styles.flagBtnOn : ''}`} onClick={() => toggleFlag(editDate)}>
+      <Flag />
+      {flagged ? 'Undo surrender' : 'Surrender'}
+    </button>
+  );
   const flagUI = (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
-      <button className={`${styles.flagBtn} ${flagged ? styles.flagBtnOn : ''}`} onClick={() => toggleFlag(editDate)}>
-        <Flag />
-        {flagged ? 'Lower the white flag' : 'Raise the white flag'}
-      </button>
-      </div>
       {flagged && (
         <div className={styles.flagBanner}>
           <Flag size={20} />
@@ -727,7 +727,10 @@ export default function Home() {
 
       {tab === 'daily' && (
         <div>
-          <div className={styles.pageTitle}>Daily</div>
+          <div className={styles.titleRow}>
+            <div className={styles.pageTitle}>Daily</div>
+            {flagButton}
+          </div>
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
           {flagUI}

@@ -551,3 +551,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .calFlag { position: absolute; top: 3px; right: 3px; color: var(--ink); line-height: 0; }
 .calCell { position: relative; }
 .calLegend span svg { flex-shrink: 0; }
+
+.titleRow { display: flex; align-items: center; justify-content: space-between; }
+.titleRow .flagBtn { margin: 0; }
