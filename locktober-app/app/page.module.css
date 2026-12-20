@@ -541,3 +541,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .drawIn path { stroke-dashoffset: 0; }
   .tabInd, .segPill, .segBtn { transition: none; }
 }
+
+/* white flag */
+.flagBtn { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--line); background: transparent; color: var(--sub); font-size: 13px; padding: 8px 12px; margin: -4px 0 14px; }
+.flagBtnOn { color: var(--ink); border-color: var(--ink); }
+.flagBanner { display: flex; align-items: center; gap: 10px; border: 2px dashed var(--line); color: var(--sub); padding: 12px 14px; margin: 0 0 14px; font-size: 14px; }
+.flagBanner svg { color: var(--ink); flex-shrink: 0; }
+.dimmed { opacity: 0.5; filter: grayscale(1); }
+.calFlag { position: absolute; top: 3px; right: 3px; color: var(--ink); line-height: 0; }
+.calCell { position: relative; }
+.calLegend span svg { flex-shrink: 0; }

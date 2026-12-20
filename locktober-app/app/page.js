@@ -178,6 +178,15 @@ function Chevron({ dir }) {
     </svg>
   );
 }
+function Flag({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 21V4" />
+      <path d="M5 5c4-2 6 2 10 0v8c-4 2-6-2-10 0z" fill="#fff" />
+    </svg>
+  );
+}
+
 function Check({ size = 18, draw = false }) {
   return (
     <svg className={draw ? styles.drawIn : undefined} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
@@ -207,6 +216,7 @@ export default function Home() {
   const [archived, setArchived] = useState([]);
   const [checkins, setCheckins] = useState([]);
   const [gym, setGym] = useState([]);
+  const [flags, setFlags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [meName, setMeName] = useState(null);
   const [calOffset, setCalOffset] = useState(0);
@@ -267,12 +277,14 @@ export default function Home() {
         .order('created_at');
       setArchived(ar || []);
       const start = dateStr(daysAgo(HISTORY_DAYS));
-      const [c, gs] = await Promise.all([
+      const [c, gs, fl] = await Promise.all([
         fetchTable('checkins', myUser.id, start, todayStr()),
         fetchTable('gym_sessions', myUser.id, '2000-01-01', todayStr()),
+        fetchTable('surrenders', myUser.id, '2000-01-01', todayStr()),
       ]);
       setCheckins(c);
       setGym(gs);
+      setFlags(fl.map((x) => x.date));
     }
     setLoading(false);
   }
@@ -378,6 +390,17 @@ export default function Home() {
       else if (b > 0) break;
     }
     return n;
+  }
+
+  async function toggleFlag(date) {
+    if (!me) return;
+    if (flags.includes(date)) {
+      setFlags((p) => p.filter((d) => d !== date));
+      await supabase.from('surrenders').delete().match({ user_id: me.id, date });
+    } else {
+      setFlags((p) => [...p, date]);
+      await supabase.from('surrenders').insert({ user_id: me.id, date });
+    }
   }
 
   function bump(key) {
@@ -589,6 +612,21 @@ export default function Home() {
   const tabs = tabOrder.map((k) => [k, TAB_LABELS[k]]);
 
   const dayPicker = <Segmented options={[[1, 'Yesterday'], [0, 'Today']]} value={dayOffset} onChange={setDayOffset} />;
+  const flagged = flags.includes(editDate);
+  const flagUI = (
+    <div>
+      <button className={`${styles.flagBtn} ${flagged ? styles.flagBtnOn : ''}`} onClick={() => toggleFlag(editDate)}>
+        <Flag />
+        {flagged ? 'Lower the white flag' : 'Raise the white flag'}
+      </button>
+      {flagged && (
+        <div className={styles.flagBanner}>
+          <Flag size={20} />
+          <span>White flag raised. Tomorrow's a new day.</span>
+        </div>
+      )}
+    </div>
+  );
   const dateLine = daysAgo(dayOffset).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
   const addRow = (kind) => (
@@ -690,12 +728,13 @@ export default function Home() {
           <div className={styles.pageTitle}>Daily</div>
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
+          {flagUI}
           {daily.length === 0 && <div className={styles.note}>No daily tasks yet. Add one below.</div>}
           {daily.map((g, idx) => {
             const done = doneSet(g.id).has(editDate);
             const s = dailyStreak(g.id);
             return (
-              <div key={g.id} className={styles.goalRow}>
+              <div key={g.id} className={`${styles.goalRow} ${flagged ? styles.dimmed : ''}`}>
                 <button className={styles.goalBtn} onClick={() => toggleCheckin(g.id, editDate)}>
                   <span className={`${styles.checkBox} ${pop === `${g.id}|${editDate}` ? styles.squash : ''}`} style={done ? { background: accent, borderColor: accent } : undefined}>
                     {done && <Check draw={pop === `${g.id}|${editDate}`} />}
@@ -775,6 +814,12 @@ export default function Home() {
           <div className={styles.pageTitle}>Gym</div>
           <div className={styles.subline} style={{ marginBottom: 14 }}>{dateLine}</div>
           {dayPicker}
+          {flagged && (
+            <div className={styles.flagBanner}>
+              <Flag size={20} />
+              <span>White flag raised. Tomorrow's a new day.</span>
+            </div>
+          )}
           <div className={styles.gymBox}>
             <button className={styles.gymMain} onClick={() => toggleGym(editDate)}>
               <span className={`${styles.checkBox} ${pop === `gym|${editDate}` ? styles.squash : ''}`} style={todaysGym ? { background: accent, borderColor: accent } : undefined}>
@@ -920,6 +965,7 @@ export default function Home() {
           {calView === 'tasks' && (
             <div className={styles.calLegend}>
               <span><i style={{ background: GYM_COLOR }} />Gym</span>
+              <span><Flag size={12} />White flag</span>
               {goals.map((g) => (
                 <span key={g.id}><i style={{ background: taskColor(g) }} />{g.name}</span>
               ))}
@@ -940,6 +986,7 @@ export default function Home() {
                   style={{ overflow: 'hidden', ...(isToday ? { borderColor: accent } : {}) }}
                 >
                   <div className={styles.calDate}>{i + 1}</div>
+                  {flags.includes(ds) && <span className={styles.calFlag}><Flag size={14} /></span>}
                   {calView === 'gym' ? (
                     <div className={styles.gymLabels}>
                       {gymSet.has(ds) ? (
