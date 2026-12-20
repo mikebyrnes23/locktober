@@ -615,10 +615,12 @@ export default function Home() {
   const flagged = flags.includes(editDate);
   const flagUI = (
     <div>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
       <button className={`${styles.flagBtn} ${flagged ? styles.flagBtnOn : ''}`} onClick={() => toggleFlag(editDate)}>
         <Flag />
         {flagged ? 'Lower the white flag' : 'Raise the white flag'}
       </button>
+      </div>
       {flagged && (
         <div className={styles.flagBanner}>
           <Flag size={20} />
