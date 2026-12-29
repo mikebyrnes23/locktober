@@ -20,6 +20,7 @@ const GYM_TYPES = ['Push', 'Pull', 'Legs', 'Arms', 'Upper', 'Lower'];
 const HISTORY_DAYS = 120;
 const MAX_MONTHS_BACK = 12;
 const WEEKS_BACK = 16;
+const TYPE_COLORS = { Push: '#e0714f', Pull: '#5b82e0', Legs: '#4fae82', Arms: '#d9a441', Upper: '#9a7de0', Lower: '#2fc0c0' };
 const TYPE_ABBR = { Push: 'PSH', Pull: 'PLL', Legs: 'LEG', Arms: 'ARM', Upper: 'UPR', Lower: 'LWR' };
 const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['grey', 'Grey']];
 const ACCENTS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
@@ -967,6 +968,14 @@ export default function Home() {
               {calView === 'tasks' ? 'Gym view' : 'Task view'}
             </button>
           </div>
+          {calView === 'gym' && (
+            <div className={styles.calLegend}>
+              {GYM_TYPES.map((t) => (
+                <span key={t}><i style={{ background: TYPE_COLORS[t] }} />{t}</span>
+              ))}
+              <span><i style={{ background: GYM_COLOR }} />Untyped</span>
+            </div>
+          )}
           {calView === 'tasks' && (
             <div className={styles.calLegend}>
               <span><i style={{ background: GYM_COLOR }} />Gym</span>
@@ -984,11 +993,17 @@ export default function Home() {
             {Array.from({ length: daysInMonth }, (_, i) => {
               const ds = dateStr(new Date(year, month, i + 1));
               const isToday = ds === today;
+              const sess = calView === 'gym' ? gym.find((x) => x.date === ds) : null;
+              const tcol = sess ? TYPE_COLORS[(sess.types || [])[0]] || GYM_COLOR : null;
               return (
                 <div
                   key={ds}
                   className={`${styles.calCell} ${isToday ? styles.calToday : ''}`}
-                  style={{ overflow: 'hidden', ...(isToday ? { borderColor: accent } : {}) }}
+                  style={{
+                    overflow: 'hidden',
+                    ...(tcol ? { background: `color-mix(in srgb, ${tcol} 24%, var(--panel))`, borderColor: tcol } : {}),
+                    ...(isToday ? { borderColor: accent } : {}),
+                  }}
                 >
                   <div className={styles.calDate}>{i + 1}</div>
                   {flags.includes(ds) && <span className={styles.calFlag}><Flag size={14} /></span>}
@@ -998,7 +1013,7 @@ export default function Home() {
                         (() => {
                           const t = gym.find((x) => x.date === ds)?.types || [];
                           return t.length ? (
-                            t.map((x) => <span key={x} style={{ color: GYM_COLOR }}>{TYPE_ABBR[x] || x}</span>)
+                            t.map((x) => <span key={x} style={{ color: TYPE_COLORS[x] || GYM_COLOR }}>{TYPE_ABBR[x] || x}</span>)
                           ) : (
                             <span style={{ color: GYM_COLOR }}>GYM</span>
                           );
