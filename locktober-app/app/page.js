@@ -973,7 +973,6 @@ export default function Home() {
               {GYM_TYPES.map((t) => (
                 <span key={t}><i style={{ background: TYPE_COLORS[t] }} />{t}</span>
               ))}
-              <span><i style={{ background: GYM_COLOR }} />Untyped</span>
             </div>
           )}
           {calView === 'tasks' && (
