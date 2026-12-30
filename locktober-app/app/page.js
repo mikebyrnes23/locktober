@@ -22,7 +22,7 @@ const MAX_MONTHS_BACK = 12;
 const WEEKS_BACK = 16;
 const TYPE_COLORS = { Push: '#e0714f', Pull: '#5b82e0', Legs: '#4fae82', Arms: '#d9a441', Upper: '#9a7de0', Lower: '#2fc0c0' };
 const TYPE_ABBR = { Push: 'PSH', Pull: 'PLL', Legs: 'LEG', Arms: 'ARM', Upper: 'UPR', Lower: 'LWR' };
-const STYLES = [['sharp', 'Sharp'], ['soft', 'Soft'], ['glass', 'Glass'], ['retro', 'Retro']];
+const STYLES = [['sharp', 'Sharp'], ['soft', 'Soft'], ['glass', 'Glass'], ['retro', 'Retro'], ['neumorphic', 'Neumorphic'], ['sunset', 'Sunset']];
 const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['grey', 'Grey']];
 const ACCENTS = ['#5b82e0', '#4fae82', '#e0714f', '#d9a441', '#9a7de0', '#2fc0c0', '#e86ba0'];
 const THEME_BG = { dark: '#0e1014', light: '#f6f7f9', grey: '#2a2d33' };
@@ -1099,7 +1099,11 @@ export default function Home() {
           <div className={styles.note} style={{ marginTop: 0 }}>Theme</div>
           <Segmented options={THEMES} value={theme} onChange={chooseTheme} style={{ marginTop: 8 }} />
           <div className={styles.note} style={{ marginTop: 22 }}>Style</div>
-          <Segmented options={STYLES} value={styleKey} onChange={chooseStyle} style={{ marginTop: 8 }} />
+          <div className={styles.typeBox} style={{ marginTop: 8 }}>
+            {STYLES.map(([k, label]) => (
+              <button key={k} className={`${styles.typeBtn} ${styleKey === k ? styles.typeBtnOn : ''}`} onClick={() => chooseStyle(k)}>{label}</button>
+            ))}
+          </div>
           <div className={styles.note} style={{ marginTop: 22 }}>Primary color</div>
           <div className={styles.swatchRow}>
             {ACCENTS.map((c) => (

@@ -585,3 +585,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 :global(:root[data-style='retro']) .wordmark,:global(:root[data-style='retro']) .pageTitle,:global(:root[data-style='retro']) .headline { text-transform:uppercase;letter-spacing:.04em; }
 :global(:root[data-style='glass']) .tabbar { background: color-mix(in srgb, var(--bg) 72%, transparent); }
 :global(:root[data-style='retro']) .streakRight { white-space: nowrap; font-size: 11px; }
+
+/* ===== neumorphic + sunset ===== */
+:global(:root[data-style='neumorphic']) .settingCard,:global(:root[data-style='neumorphic']) .gymBox,:global(:root[data-style='neumorphic']) .friendCard,:global(:root[data-style='neumorphic']) .pickBtn,:global(:root[data-style='neumorphic']) .badgeTile,:global(:root[data-style='neumorphic']) .flagBanner,:global(:root[data-style='neumorphic']) .dropRow { border-color:transparent;border-radius:18px;box-shadow:7px 7px 14px var(--nm-d),-7px -7px 14px var(--nm-l); }
+:global(:root[data-style='neumorphic']) .typeBtn,:global(:root[data-style='neumorphic']) .actionBtn,:global(:root[data-style='neumorphic']) .peopleBtn,:global(:root[data-style='neumorphic']) .moveBtn,:global(:root[data-style='neumorphic']) .stepBtn,:global(:root[data-style='neumorphic']) .smallBtn,:global(:root[data-style='neumorphic']) .textInput,:global(:root[data-style='neumorphic']) .removeBtn,:global(:root[data-style='neumorphic']) .flagBtn,:global(:root[data-style='neumorphic']) .gearBtn,:global(:root[data-style='neumorphic']) .calNav,:global(:root[data-style='neumorphic']) .viewToggle,:global(:root[data-style='neumorphic']) .dayCell,:global(:root[data-style='neumorphic']) .swatch { border-color:transparent;border-radius:12px;box-shadow:4px 4px 8px var(--nm-d),-4px -4px 8px var(--nm-l); }
+:global(:root[data-style='neumorphic']) .typeBtnOn { box-shadow:inset 3px 3px 6px rgba(0,0,0,.3),inset -2px -2px 5px rgba(255,255,255,.15); }
+:global(:root[data-style='neumorphic']) .seg { border-color:transparent;border-radius:14px;overflow:hidden;box-shadow:inset 3px 3px 6px var(--nm-d),inset -3px -3px 6px var(--nm-l); }
+:global(:root[data-style='neumorphic']) .segPill { border-radius:12px;box-shadow:3px 3px 6px var(--nm-d); }
+:global(:root[data-style='neumorphic']) .calCell { border-color:transparent;border-radius:10px;box-shadow:inset 2px 2px 4px var(--nm-d),inset -2px -2px 4px var(--nm-l); }
+:global(:root[data-style='neumorphic']) .calToday { border-color:var(--accent);border-width:2px; }
+:global(:root[data-style='neumorphic']) .checkBox,:global(:root[data-style='neumorphic']) .avatar { border-radius:50%;border-color:transparent; }
+:global(:root[data-style='neumorphic']) .checkBox { box-shadow:3px 3px 6px var(--nm-d),-3px -3px 6px var(--nm-l); }
+:global(:root[data-style='neumorphic']) .sheet { border-color:transparent;border-radius:24px 24px 0 0;box-shadow:0 -8px 24px var(--nm-d); }
+:global(:root[data-style='neumorphic']) .tabbar { border-top:0;box-shadow:0 -6px 16px var(--nm-d); }
+:global(:root[data-style='neumorphic']) .barTrack,:global(:root[data-style='neumorphic']) .barFill { border-radius:99px; }
+:global(:root[data-style='neumorphic']) .barTrack { box-shadow:inset 2px 2px 4px var(--nm-d),inset -2px -2px 4px var(--nm-l);background:var(--bg); }
+:global(:root[data-style='sunset']) .settingCard,:global(:root[data-style='sunset']) .gymBox,:global(:root[data-style='sunset']) .friendCard,:global(:root[data-style='sunset']) .pickBtn,:global(:root[data-style='sunset']) .badgeTile,:global(:root[data-style='sunset']) .flagBanner,:global(:root[data-style='sunset']) .dropRow,:global(:root[data-style='sunset']) .sheet { border-color:var(--line);border-radius:22px;box-shadow:0 8px 24px rgba(40,10,60,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px); }
+:global(:root[data-style='sunset']) .typeBtn,:global(:root[data-style='sunset']) .actionBtn,:global(:root[data-style='sunset']) .peopleBtn,:global(:root[data-style='sunset']) .moveBtn,:global(:root[data-style='sunset']) .stepBtn,:global(:root[data-style='sunset']) .smallBtn,:global(:root[data-style='sunset']) .textInput,:global(:root[data-style='sunset']) .removeBtn,:global(:root[data-style='sunset']) .flagBtn,:global(:root[data-style='sunset']) .gearBtn,:global(:root[data-style='sunset']) .calNav,:global(:root[data-style='sunset']) .viewToggle,:global(:root[data-style='sunset']) .dayCell,:global(:root[data-style='sunset']) .swatch { border-radius:14px;border-color:var(--line); }
+:global(:root[data-style='sunset']) .seg { border-radius:16px;overflow:hidden;border-color:var(--line); }
+:global(:root[data-style='sunset']) .segPill { border-radius:14px; }
+:global(:root[data-style='sunset']) .calCell { border-radius:10px; }
+:global(:root[data-style='sunset']) .checkBox,:global(:root[data-style='sunset']) .avatar { border-radius:50%; }
+:global(:root[data-style='sunset']) .sheet { border-radius:24px 24px 0 0; }
+:global(:root[data-style='sunset']) .tabbar { border-top:1px solid var(--line);background:rgba(59,42,122,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px); }
+:global(:root[data-style='sunset']) .barTrack,:global(:root[data-style='sunset']) .barFill { border-radius:99px; }

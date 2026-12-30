@@ -59,3 +59,11 @@ button {
   background: radial-gradient(120% 70% at 20% 0%, color-mix(in srgb, var(--accent) 38%, var(--bg)) 0%, var(--bg) 60%) fixed;
   min-height: 100vh;
 }
+
+/* neumorphic */
+:root[data-style='neumorphic'] { --font: 'Poppins', 'Outfit', system-ui, sans-serif; --bg: #262a33; --panel: #262a33; --ink: #e6e9ef; --sub: #98a0ae; --track: #262a33; --line: transparent; --nm-d: #1b1e25; --nm-l: #313642; }
+:root[data-style='neumorphic'][data-theme='light'] { --bg: #e4e8ee; --panel: #e4e8ee; --ink: #3b4252; --sub: #7a8394; --track: #e4e8ee; --nm-d: #c3c8d1; --nm-l: #ffffff; }
+:root[data-style='neumorphic'][data-theme='grey'] { --bg: #33373f; --panel: #33373f; --ink: #eceef2; --sub: #a4aab5; --track: #33373f; --nm-d: #272a30; --nm-l: #3f444e; }
+/* sunset */
+:root[data-style='sunset'] { --font: 'DM Sans', 'Outfit', system-ui, sans-serif; --bg: #3b2a7a; --panel: rgba(255,255,255,0.16); --ink: #ffffff; --sub: rgba(255,255,255,0.75); --track: rgba(255,255,255,0.25); --line: rgba(255,255,255,0.35); color-scheme: dark; }
+:root[data-style='sunset'] body { background: linear-gradient(160deg, #ff7e5f 0%, #d6457c 50%, #3b2a7a 100%) fixed; min-height: 100vh; }
