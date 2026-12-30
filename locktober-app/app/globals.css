@@ -24,7 +24,7 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  font-family: var(--font, 'Outfit', system-ui, -apple-system, sans-serif);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -50,4 +50,12 @@ button {
   --track: #4a4f58;
   --line: #5a606b;
   color-scheme: dark;
+}
+
+:root[data-style='soft'] { --font: 'Nunito', 'Outfit', system-ui, sans-serif; }
+:root[data-style='glass'] { --font: 'Inter', 'Outfit', system-ui, sans-serif; }
+:root[data-style='retro'] { --font: 'Space Mono', ui-monospace, monospace; }
+:root[data-style='glass'] body {
+  background: radial-gradient(120% 70% at 20% 0%, color-mix(in srgb, var(--accent) 38%, var(--bg)) 0%, var(--bg) 60%) fixed;
+  min-height: 100vh;
 }

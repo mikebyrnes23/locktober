@@ -554,3 +554,34 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .titleRow { display: flex; align-items: center; justify-content: space-between; }
 .titleRow .flagBtn { margin: 0; }
+
+/* ===== visual styles (data-style on <html>) ===== */
+:global(:root[data-style='soft']) .settingCard,:global(:root[data-style='soft']) .gymBox,:global(:root[data-style='soft']) .friendCard,:global(:root[data-style='soft']) .pickBtn,:global(:root[data-style='soft']) .badgeTile,:global(:root[data-style='soft']) .flagBanner,:global(:root[data-style='soft']) .dropRow { border-radius:18px;border-color:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.22); }
+:global(:root[data-style='soft']) .typeBtn,:global(:root[data-style='soft']) .actionBtn,:global(:root[data-style='soft']) .peopleBtn,:global(:root[data-style='soft']) .moveBtn,:global(:root[data-style='soft']) .stepBtn,:global(:root[data-style='soft']) .smallBtn,:global(:root[data-style='soft']) .textInput,:global(:root[data-style='soft']) .removeBtn,:global(:root[data-style='soft']) .flagBtn,:global(:root[data-style='soft']) .gearBtn,:global(:root[data-style='soft']) .calNav,:global(:root[data-style='soft']) .viewToggle,:global(:root[data-style='soft']) .dayCell,:global(:root[data-style='soft']) .swatch { border-radius:12px;border-color:color-mix(in srgb,var(--ink) 14%,transparent); }
+:global(:root[data-style='soft']) .seg,:global(:root[data-style='soft']) .segPill { border-radius:14px; }
+:global(:root[data-style='soft']) .seg { border-color:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden; }
+:global(:root[data-style='soft']) .calCell { border-radius:10px;border-color:transparent; }
+:global(:root[data-style='soft']) .calToday { border-width:2px; }
+:global(:root[data-style='soft']) .checkBox,:global(:root[data-style='soft']) .avatar { border-radius:50%; }
+:global(:root[data-style='soft']) .sheet { border-radius:22px 22px 0 0;border-color:color-mix(in srgb,var(--ink) 10%,transparent); }
+:global(:root[data-style='soft']) .tabbar { border-top:0;box-shadow:0 -6px 20px rgba(0,0,0,.25);border-radius:20px 20px 0 0; }
+:global(:root[data-style='soft']) .barTrack,:global(:root[data-style='soft']) .barFill { border-radius:99px; }
+:global(:root[data-style='glass']) .settingCard,:global(:root[data-style='glass']) .gymBox,:global(:root[data-style='glass']) .friendCard,:global(:root[data-style='glass']) .pickBtn,:global(:root[data-style='glass']) .badgeTile,:global(:root[data-style='glass']) .flagBanner,:global(:root[data-style='glass']) .dropRow,:global(:root[data-style='glass']) .calCell,:global(:root[data-style='glass']) .sheet,:global(:root[data-style='glass']) .tabbar { background:color-mix(in srgb,var(--ink) 7%,transparent);border-color:color-mix(in srgb,var(--ink) 18%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px); }
+:global(:root[data-style='glass']) .settingCard,:global(:root[data-style='glass']) .gymBox,:global(:root[data-style='glass']) .friendCard,:global(:root[data-style='glass']) .pickBtn,:global(:root[data-style='glass']) .badgeTile,:global(:root[data-style='glass']) .flagBanner,:global(:root[data-style='glass']) .dropRow { border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.28); }
+:global(:root[data-style='glass']) .typeBtn,:global(:root[data-style='glass']) .actionBtn,:global(:root[data-style='glass']) .peopleBtn,:global(:root[data-style='glass']) .moveBtn,:global(:root[data-style='glass']) .stepBtn,:global(:root[data-style='glass']) .smallBtn,:global(:root[data-style='glass']) .textInput,:global(:root[data-style='glass']) .removeBtn,:global(:root[data-style='glass']) .flagBtn,:global(:root[data-style='glass']) .gearBtn,:global(:root[data-style='glass']) .calNav,:global(:root[data-style='glass']) .viewToggle,:global(:root[data-style='glass']) .dayCell,:global(:root[data-style='glass']) .swatch { border-radius:14px;border-color:color-mix(in srgb,var(--ink) 20%,transparent);background:color-mix(in srgb,var(--ink) 6%,transparent); }
+:global(:root[data-style='glass']) .seg { border-radius:16px;overflow:hidden;border-color:color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--ink) 7%,transparent); }
+:global(:root[data-style='glass']) .segPill { border-radius:14px; }
+:global(:root[data-style='glass']) .calCell { border-radius:10px; }
+:global(:root[data-style='glass']) .checkBox,:global(:root[data-style='glass']) .avatar { border-radius:50%; }
+:global(:root[data-style='glass']) .sheet { border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--bg) 70%,transparent); }
+:global(:root[data-style='glass']) .tabbar { border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent); }
+:global(:root[data-style='glass']) .barTrack,:global(:root[data-style='glass']) .barFill { border-radius:99px; }
+:global(:root[data-style='retro']) .settingCard,:global(:root[data-style='retro']) .gymBox,:global(:root[data-style='retro']) .friendCard,:global(:root[data-style='retro']) .pickBtn,:global(:root[data-style='retro']) .badgeTile,:global(:root[data-style='retro']) .flagBanner,:global(:root[data-style='retro']) .dropRow,:global(:root[data-style='retro']) .sheet { border-width:3px;border-radius:4px;box-shadow:5px 5px 0 var(--ink); }
+:global(:root[data-style='retro']) .typeBtn,:global(:root[data-style='retro']) .actionBtn,:global(:root[data-style='retro']) .peopleBtn,:global(:root[data-style='retro']) .moveBtn,:global(:root[data-style='retro']) .stepBtn,:global(:root[data-style='retro']) .smallBtn,:global(:root[data-style='retro']) .textInput,:global(:root[data-style='retro']) .removeBtn,:global(:root[data-style='retro']) .flagBtn,:global(:root[data-style='retro']) .gearBtn,:global(:root[data-style='retro']) .calNav,:global(:root[data-style='retro']) .viewToggle { border-width:3px;border-radius:4px;box-shadow:3px 3px 0 var(--ink); }
+:global(:root[data-style='retro']) .seg { border-width:3px;border-radius:4px;box-shadow:3px 3px 0 var(--ink); }
+:global(:root[data-style='retro']) .calCell { border-radius:3px;border-color:var(--ink); }
+:global(:root[data-style='retro']) .checkBox { border-radius:3px;box-shadow:2px 2px 0 var(--ink); }
+:global(:root[data-style='retro']) .tabbar { border-top-width:3px; }
+:global(:root[data-style='retro']) .wordmark,:global(:root[data-style='retro']) .pageTitle,:global(:root[data-style='retro']) .headline { text-transform:uppercase;letter-spacing:.04em; }
+:global(:root[data-style='glass']) .tabbar { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+:global(:root[data-style='retro']) .streakRight { white-space: nowrap; font-size: 11px; }
